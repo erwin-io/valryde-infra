@@ -1,0 +1,72 @@
+{
+  "timestamp": "2026-10-19T18:33:22.264422+00:00",
+  "mode": "DEVELOPMENT",
+  "physicalGps": "PHYSICAL_GPS_PENDING",
+  "checks": {
+    "sessionAndCookie": "PASS",
+    "unauthenticatedRESTDenied": 401,
+    "readonlyDeviceWriteDenied": {
+      "httpStatus": 400,
+      "explicitPermissionSecurityException": true
+    },
+    "serviceAccountFlags": {
+      "administrator": false,
+      "readonly": true,
+      "deviceReadonly": true,
+      "limitCommands": true
+    },
+    "devices": {
+      "result": "PASS",
+      "syntheticDeviceIds": [
+        1,
+        2
+      ],
+      "syntheticUniqueIds": [
+        "VALRYDE-SIM-0001",
+        "VALRYDE-SIM-0002"
+      ]
+    },
+    "positionIdsBeforeRun": {
+      "1": 8,
+      "2": 7
+    },
+    "authenticatedSocketHandshake": "PASS: HTTP 101 + valid accept header",
+    "socketPositionPush": {
+      "result": "PASS",
+      "syntheticDevicesObserved": 2
+    },
+    "latestPositions": {
+      "result": "PASS",
+      "positionIds": [
+        12,
+        11
+      ],
+      "validSyntheticPositions": 2
+    },
+    "history": {
+      "result": "PASS",
+      "counts": {
+        "1": {
+          "total": 6,
+          "freshThisRun": 2
+        },
+        "2": {
+          "total": 6,
+          "freshThisRun": 2
+        }
+      }
+    },
+    "eventsJSON": {
+      "result": "PASS",
+      "counts": {
+        "1": 0,
+        "2": 0
+      }
+    },
+    "restartPersistence": "PASS"
+  },
+  "phase": "after-restart",
+  "lastRequest": "GET /api/reports/events",
+  "version": "6.16.0",
+  "outcome": "RESTART_SIMULATOR_VERIFIED"
+}

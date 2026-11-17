@@ -1,0 +1,11 @@
+{
+  "Version": "6.16.0",
+  "Package": "C:\\Users\\Erwin\\AppData\\Local\\VALRYDE\\staging\\traccar-6.16.0\\traccar-windows-64-6.16.0.zip",
+  "Bytes": 187725152,
+  "PackageSHA256": "c7b3a495767fe027dcaaf50133eade6565e63070fb2c139420a99543c3f41c95",
+  "OfficialDigestMatched": true,
+  "InstallerSHA256": "23092f77462a3f0dedacb8923ba2210158bfe3d6629b67403584822c026f4cf9",
+  "AuthenticodeStatus": "NotSigned",
+  "TrustEvidence": "GitHub official release asset SHA-256; not an Authenticode publisher signature",
+  "Installed": false
+}

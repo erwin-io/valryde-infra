@@ -1,0 +1,32 @@
+﻿{
+    "Timestamp":  "2026-10-20T02:29:05.1627093+08:00",
+    "Outcome":  "TRACCAR_STARTED",
+    "Reason":  "New restricted service needs writable override directory",
+    "Stages":  [
+                   "Created override folder with restricted new-service ACL; no root-wide write grant",
+                   "API, exclusive loopback listeners and dedicated schema verified"
+               ],
+    "Elevated":  true,
+    "Version":  "6.16.0",
+    "PublicSchemaTableCount":  51,
+    "Service":  {
+                    "Name":  "traccar",
+                    "State":  "Running",
+                    "StartMode":  "Auto",
+                    "StartName":  "NT AUTHORITY\\NetworkService",
+                    "PathName":  "\"C:\\Program Files\\Traccar\\jre\\bin\\java.exe\" -Xms64m -Xmx512m -XX:ActiveProcessorCount=2 -XX:+ExitOnOutOfMemoryError -Duser.dir=\"C:\\Program Files\\Traccar\" -jar \"C:\\Program Files\\Traccar\\tracker-server.jar\" --service \"C:\\Program Files\\Traccar\\conf\\traccar.xml\""
+                },
+    "Listeners":  [
+                      {
+                          "LocalAddress":  "127.0.0.1",
+                          "LocalPort":  8082,
+                          "OwningProcess":  4876
+                      },
+                      {
+                          "LocalAddress":  "127.0.0.1",
+                          "LocalPort":  5055,
+                          "OwningProcess":  4876
+                      }
+                  ],
+    "MemoryAvailableMiB":  5815
+}

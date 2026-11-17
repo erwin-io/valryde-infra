@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "environment": "linux-development",
+  "platform": "linux",
+  "osProfile": "ubuntu-24.04-x86_64",
+  "purpose": "development",
+  "deploymentEnabled": true,
+  "postgresql": {
+    "major": 18,
+    "packageVersion": null,
+    "host": "127.0.0.1",
+    "port": 5434,
+    "database": "traccar_db",
+    "role": "traccar_svc",
+    "adminRole": "valryde_pg_admin",
+    "cluster": "valryde",
+    "sharedBuffersMiB": 64,
+    "maxConnections": 20,
+    "roleConnectionLimit": 5,
+    "poolSize": 3
+  },
+  "traccar": {
+    "version": "6.16.0",
+    "host": "127.0.0.1",
+    "webPort": 8082,
+    "heapInitialMiB": 64,
+    "heapMaximumMiB": 512,
+    "processors": 2,
+    "protocols": [
+      "osmand"
+    ]
+  },
+  "simulator": {
+    "host": "127.0.0.1",
+    "port": 5055,
+    "fixturePrefix": "VALRYDE-SIM-",
+    "devices": 2,
+    "enabled": true
+  },
+  "resources": {
+    "minimumAvailableMiB": 4096,
+    "minimumFreeDiskGiB": 37
+  },
+  "backup": {
+    "directory": "/var/backups/valryde",
+    "retentionDays": null,
+    "automaticDeletion": false,
+    "offHostPolicy": "UNDECIDED"
+  },
+  "health": {
+    "timeoutSeconds": 5,
+    "retries": 30
+  },
+  "windows": {
+    "runtimeRoot": "C:\\ProgramData\\VALRYDE",
+    "traccarRoot": "C:\\Program Files\\Traccar",
+    "postgresqlBin": "C:\\Program Files\\PostgreSQL\\18\\bin",
+    "postgresqlService": "valryde-traccar-postgresql",
+    "traccarService": "traccar",
+    "identity": "NT AUTHORITY\\NetworkService",
+    "secretFile": "C:\\ProgramData\\VALRYDE\\secrets\\development.dpapi"
+  },
+  "linux": {
+    "runtimeRoot": "/var/lib/valryde",
+    "traccarRoot": "/opt/traccar",
+    "dataDirectory": "/var/lib/postgresql/18/valryde",
+    "configurationDirectory": "/etc/postgresql/18/valryde",
+    "postgresqlUnit": "postgresql@18-valryde.service",
+    "traccarUnit": "traccar.service",
+    "postgresqlUser": "postgres",
+    "traccarUser": "valryde_traccar",
+    "secretFile": "/etc/valryde/secrets/development.json"
+  }
+}

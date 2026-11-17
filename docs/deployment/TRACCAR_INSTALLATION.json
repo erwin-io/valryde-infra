@@ -1,0 +1,38 @@
+﻿{
+    "Timestamp":  "2026-10-20T02:29:05.4939607+08:00",
+    "Outcome":  "TRACCAR_STARTED",
+    "Mode":  "DEVELOPMENT",
+    "ExpectedInitialPhysicalDevices":  2,
+    "Stages":  [
+                   "Elevated token, memory, disk, new service/path, package integrity verified",
+                   "Official Traccar distribution installed and new service registered",
+                   "Protected JDBC configured, only loopback web/OsmAnd enabled, capped JVM and new-service dependency set",
+                   "Private API and dedicated PostgreSQL schema initialization verified"
+               ],
+    "Elevated":  true,
+    "MemoryBeforeMiB":  6021,
+    "BundledJava":  "openjdk version \"25.0.4.1\" 2026-08-18 LTS\r\nOpenJDK Runtime Environment Temurin-25.0.4.1+1 (build 25.0.4.1+1-LTS)\r\nOpenJDK 64-Bit Server VM Temurin-25.0.4.1+1 (build 25.0.4.1+1-LTS, mixed mode)",
+    "JDBCDriverJar":  "postgresql-42.7.13.jar",
+    "Version":  "6.16.0",
+    "Service":  {
+                    "Name":  "traccar",
+                    "State":  "Running",
+                    "StartMode":  "Auto",
+                    "StartName":  "NT AUTHORITY\\NetworkService",
+                    "PathName":  "\"C:\\Program Files\\Traccar\\jre\\bin\\java.exe\" -Xms64m -Xmx512m -XX:ActiveProcessorCount=2 -XX:+ExitOnOutOfMemoryError -Duser.dir=\"C:\\Program Files\\Traccar\" -jar \"C:\\Program Files\\Traccar\\tracker-server.jar\" --service \"C:\\Program Files\\Traccar\\conf\\traccar.xml\""
+                },
+    "Listeners":  [
+                      {
+                          "LocalAddress":  "127.0.0.1",
+                          "LocalPort":  8082,
+                          "OwningProcess":  4876
+                      },
+                      {
+                          "LocalAddress":  "127.0.0.1",
+                          "LocalPort":  5055,
+                          "OwningProcess":  4876
+                      }
+                  ],
+    "PublicSchemaTableCount":  51,
+    "MemoryAfterMiB":  5888
+}

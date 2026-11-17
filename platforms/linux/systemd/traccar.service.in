@@ -1,0 +1,28 @@
+[Unit]
+Description=VALRYDE Traccar - Server (Development)
+Requires=postgresql@18-valryde.service
+After=network.target postgresql@18-valryde.service
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=valryde_traccar
+Group=valryde_traccar
+WorkingDirectory=/opt/traccar
+ExecStart=/opt/traccar/jre/bin/java -Xms@INITIAL@m -Xmx@MAXIMUM@m -XX:ActiveProcessorCount=@PROCESSORS@ -XX:+ExitOnOutOfMemoryError -jar tracker-server.jar conf/traccar.xml
+SuccessExitStatus=143
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=60
+UMask=0027
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/opt/traccar/logs /opt/traccar/data /opt/traccar/override
+RestrictSUIDSGID=true
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

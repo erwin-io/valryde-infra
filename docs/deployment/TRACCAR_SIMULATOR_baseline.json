@@ -1,0 +1,57 @@
+{
+  "timestamp": "2026-10-19T18:29:53.863380+00:00",
+  "mode": "DEVELOPMENT",
+  "physicalGps": "PHYSICAL_GPS_PENDING",
+  "checks": {
+    "sessionAndCookie": "PASS",
+    "serviceAccountFlags": {
+      "administrator": false,
+      "readonly": true,
+      "deviceReadonly": true,
+      "limitCommands": true
+    },
+    "devices": {
+      "result": "PASS",
+      "syntheticDeviceIds": [
+        1,
+        2
+      ],
+      "syntheticUniqueIds": [
+        "VALRYDE-SIM-0001",
+        "VALRYDE-SIM-0002"
+      ]
+    },
+    "authenticatedSocketHandshake": "PASS: HTTP 101 + valid accept header",
+    "socketPositionPush": {
+      "result": "PASS",
+      "syntheticDevicesObserved": 2
+    },
+    "latestPositions": {
+      "result": "PASS",
+      "positionIds": [
+        3,
+        4
+      ],
+      "validSyntheticPositions": 2
+    },
+    "history": {
+      "result": "PASS",
+      "counts": {
+        "1": 2,
+        "2": 2
+      }
+    },
+    "eventsJSON": {
+      "result": "PASS",
+      "counts": {
+        "1": 0,
+        "2": 0
+      }
+    },
+    "restartPersistence": "NOT_TESTED"
+  },
+  "phase": "baseline",
+  "lastRequest": "GET /api/reports/events",
+  "version": "6.16.0",
+  "outcome": "SIMULATOR_VERIFIED"
+}

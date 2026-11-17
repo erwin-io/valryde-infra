@@ -1,0 +1,22 @@
+﻿[
+    {
+        "Name":  "valryde-traccar-postgresql",
+        "DisplayName":  "valryde-traccar-postgresql",
+        "Description":  null,
+        "State":  "Running",
+        "StartMode":  "Auto",
+        "StartName":  "NT AUTHORITY\\NetworkService",
+        "ProcessId":  14512,
+        "PathName":  "\"C:\\Program Files\\PostgreSQL\\18\\bin\\pg_ctl.exe\" runservice -N \"valryde-traccar-postgresql\" -D \"C:\\ProgramData\\VALRYDE\\TraccarPostgreSQL\\data\" -w"
+    },
+    {
+        "Name":  "traccar",
+        "DisplayName":  "traccar",
+        "Description":  null,
+        "State":  "Running",
+        "StartMode":  "Auto",
+        "StartName":  "NT AUTHORITY\\NetworkService",
+        "ProcessId":  38452,
+        "PathName":  "\"C:\\Program Files\\Traccar\\jre\\bin\\java.exe\" -Xms64m -Xmx512m -XX:ActiveProcessorCount=2 -XX:+ExitOnOutOfMemoryError -Duser.dir=\"C:\\Program Files\\Traccar\" -jar \"C:\\Program Files\\Traccar\\tracker-server.jar\" --service \"C:\\Program Files\\Traccar\\conf\\traccar.xml\""
+    }
+]

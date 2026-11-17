@@ -1,0 +1,25 @@
+# Runtime/private material must stay outside this source tree.
+**/__pycache__/
+*.py[cod]
+*.dump
+*.backup
+*.dpapi
+*.pgpass
+*.log
+*.pem
+*.key
+.env
+.env.*
+!*.example
+config/**/*.local.json
+config/private/
+runtime/
+packages/
+docs/deployment/evidence/generated/
+backups/**
+!backups/workspace-migration/
+!backups/workspace-migration/**
+*.zip
+*.run
+*.exe
+*.deb

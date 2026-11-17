@@ -1,0 +1,100 @@
+{
+  "Timestamp": "2026-10-20T02:34:25.4285029+08:00",
+  "Mode": "DEVELOPMENT",
+  "Database": {
+    "database": "traccar_db",
+    "role": "traccar_svc",
+    "positions": 12,
+    "syntheticDevices": 2,
+    "forbiddenFixtureCount": 0,
+    "events": 0,
+    "superuser": false,
+    "createDb": false,
+    "createRole": false
+  },
+  "Services": [
+    {
+      "Name": "postgresql-x64-16",
+      "State": "Running",
+      "StartMode": "Auto",
+      "ProcessId": 5300,
+      "StartName": "NT AUTHORITY\\NetworkService"
+    },
+    {
+      "Name": "postgresql-x64-18",
+      "State": "Running",
+      "StartMode": "Auto",
+      "ProcessId": 34696,
+      "StartName": "NT AUTHORITY\\NetworkService"
+    },
+    {
+      "Name": "valryde-traccar-postgresql",
+      "State": "Running",
+      "StartMode": "Auto",
+      "ProcessId": 14512,
+      "StartName": "NT AUTHORITY\\NetworkService"
+    },
+    {
+      "Name": "traccar",
+      "State": "Running",
+      "StartMode": "Auto",
+      "ProcessId": 38452,
+      "StartName": "NT AUTHORITY\\NetworkService"
+    }
+  ],
+  "LocalListeners": [
+    {
+      "LocalAddress": "::",
+      "LocalPort": 5433,
+      "OwningProcess": 1328
+    },
+    {
+      "LocalAddress": "::",
+      "LocalPort": 5432,
+      "OwningProcess": 7232
+    },
+    {
+      "LocalAddress": "127.0.0.1",
+      "LocalPort": 8082,
+      "OwningProcess": 38452
+    },
+    {
+      "LocalAddress": "127.0.0.1",
+      "LocalPort": 5434,
+      "OwningProcess": 26060
+    },
+    {
+      "LocalAddress": "0.0.0.0",
+      "LocalPort": 5433,
+      "OwningProcess": 1328
+    },
+    {
+      "LocalAddress": "0.0.0.0",
+      "LocalPort": 5432,
+      "OwningProcess": 7232
+    },
+    {
+      "LocalAddress": "127.0.0.1",
+      "LocalPort": 5055,
+      "OwningProcess": 38452
+    }
+  ],
+  "Memory": {
+    "AvailableMBytes": 5589,
+    "CommittedBytes": 23369191424,
+    "CommitLimit": 42129068032,
+    "PercentCommittedBytesInUse": 55,
+    "PageReadsPersec": 0
+  },
+  "FreeDiskGiB": 49.11,
+  "HostTimezone": "Singapore Standard Time",
+  "NewTraccarFirewallRules": [],
+  "ConfigACL": {
+    "Owner": "BUILTIN\\Administrators",
+    "AccessToString": "NT AUTHORITY\\SYSTEM Allow  FullControl\nNT AUTHORITY\\NETWORK SERVICE Allow  ReadAndExecute, Synchronize\nBUILTIN\\Administrators Allow  FullControl\nERWIN\\Erwin Allow  FullControl"
+  },
+  "SecretStoreACL": {
+    "Owner": "BUILTIN\\Administrators",
+    "AccessToString": "NT AUTHORITY\\SYSTEM Allow  FullControl\nBUILTIN\\Administrators Allow  FullControl\nERWIN\\Erwin Allow  FullControl"
+  }
+}

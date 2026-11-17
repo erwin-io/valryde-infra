@@ -1,0 +1,52 @@
+﻿{
+    "Timestamp":  "2026-10-21T01:09:22.9787160+08:00",
+    "Outcome":  "VERIFIED",
+    "RestartRequested":  false,
+    "InternalServiceNamesChanged":  false,
+    "Elevated":  true,
+    "Before":  [
+                   {
+                       "Name":  "valryde-traccar-postgresql",
+                       "DisplayName":  "valryde-traccar-postgresql",
+                       "Description":  null,
+                       "State":  "Running",
+                       "StartMode":  "Auto",
+                       "StartName":  "NT AUTHORITY\\NetworkService",
+                       "ProcessId":  14512,
+                       "PathName":  "\"C:\\Program Files\\PostgreSQL\\18\\bin\\pg_ctl.exe\" runservice -N \"valryde-traccar-postgresql\" -D \"C:\\ProgramData\\VALRYDE\\TraccarPostgreSQL\\data\" -w"
+                   },
+                   {
+                       "Name":  "traccar",
+                       "DisplayName":  "traccar",
+                       "Description":  null,
+                       "State":  "Running",
+                       "StartMode":  "Auto",
+                       "StartName":  "NT AUTHORITY\\NetworkService",
+                       "ProcessId":  38452,
+                       "PathName":  "\"C:\\Program Files\\Traccar\\jre\\bin\\java.exe\" -Xms64m -Xmx512m -XX:ActiveProcessorCount=2 -XX:+ExitOnOutOfMemoryError -Duser.dir=\"C:\\Program Files\\Traccar\" -jar \"C:\\Program Files\\Traccar\\tracker-server.jar\" --service \"C:\\Program Files\\Traccar\\conf\\traccar.xml\""
+                   }
+               ],
+    "After":  [
+                  {
+                      "Name":  "valryde-traccar-postgresql",
+                      "DisplayName":  "VALRYDE Traccar - PostgreSQL 18 (Development)",
+                      "Description":  "Dedicated PostgreSQL database for VALRYDE Traccar development/testing. Database: traccar_db; local-only connection: 127.0.0.1:5434. Required by the Traccar server. Separate from the VALRYDE application database. Not a production service.",
+                      "State":  "Running",
+                      "StartMode":  "Auto",
+                      "StartName":  "NT AUTHORITY\\NetworkService",
+                      "ProcessId":  14512,
+                      "PathName":  "\"C:\\Program Files\\PostgreSQL\\18\\bin\\pg_ctl.exe\" runservice -N \"valryde-traccar-postgresql\" -D \"C:\\ProgramData\\VALRYDE\\TraccarPostgreSQL\\data\" -w"
+                  },
+                  {
+                      "Name":  "traccar",
+                      "DisplayName":  "VALRYDE Traccar - Server (Development)",
+                      "Description":  "VALRYDE GPS tracking server for local development/testing. UI/API: http://127.0.0.1:8082; synthetic OsmAnd receiver: 127.0.0.1:5055. Depends on the dedicated local Traccar PostgreSQL service. No production fleet or public traffic.",
+                      "State":  "Running",
+                      "StartMode":  "Auto",
+                      "StartName":  "NT AUTHORITY\\NetworkService",
+                      "ProcessId":  38452,
+                      "PathName":  "\"C:\\Program Files\\Traccar\\jre\\bin\\java.exe\" -Xms64m -Xmx512m -XX:ActiveProcessorCount=2 -XX:+ExitOnOutOfMemoryError -Duser.dir=\"C:\\Program Files\\Traccar\" -jar \"C:\\Program Files\\Traccar\\tracker-server.jar\" --service \"C:\\Program Files\\Traccar\\conf\\traccar.xml\""
+                  }
+              ],
+    "Operation":  "Set display names and descriptions only"
+}

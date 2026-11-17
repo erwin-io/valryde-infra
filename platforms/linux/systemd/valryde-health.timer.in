@@ -1,0 +1,11 @@
+# Optional; not enabled by installers.
+[Unit]
+Description=Check VALRYDE private service health every five minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+Unit=valryde-health.service
+
+[Install]
+WantedBy=timers.target

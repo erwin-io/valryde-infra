@@ -1,0 +1,12 @@
+# Optional monitoring template: review/copy to /etc/systemd/system only when approved.
+[Unit]
+Description=VALRYDE private Traccar and PostgreSQL health check
+After=traccar.service postgresql@18-valryde.service
+
+[Service]
+Type=oneshot
+User=root
+UMask=0077
+ExecStart=/bin/bash @REPOSITORY@/platforms/linux/maintenance/services.sh @PROFILE@ health
+NoNewPrivileges=true
+ProtectHome=true

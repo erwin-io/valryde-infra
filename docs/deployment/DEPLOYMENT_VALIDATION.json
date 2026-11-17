@@ -1,0 +1,96 @@
+{
+  "Timestamp": "2026-10-20T02:39:43.9665129+08:00",
+  "CanonicalWorkspace": "C:\\Development\\valryde\\valryde-infra",
+  "Readiness": "SERVER_READY",
+  "Scope": "DEVELOPMENT_TESTING_ONLY",
+  "ExpectedInitialPhysicalDevices": 2,
+  "InstalledPhysicalDevices": 0,
+  "PhysicalGps": "PHYSICAL_GPS_PENDING",
+  "TraccarVersion": "6.16.0",
+  "UiHttpStatus": 200,
+  "InteractiveBrowserLogin": "NOT_TESTED",
+  "PublicRegistrationEnabled": false,
+  "Services": [
+    {
+      "Name": "postgresql-x64-16",
+      "State": "Running",
+      "StartMode": "Auto",
+      "StartName": "NT AUTHORITY\\NetworkService",
+      "ProcessId": 5300
+    },
+    {
+      "Name": "postgresql-x64-18",
+      "State": "Running",
+      "StartMode": "Auto",
+      "StartName": "NT AUTHORITY\\NetworkService",
+      "ProcessId": 34696
+    },
+    {
+      "Name": "valryde-traccar-postgresql",
+      "State": "Running",
+      "StartMode": "Auto",
+      "StartName": "NT AUTHORITY\\NetworkService",
+      "ProcessId": 14512
+    },
+    {
+      "Name": "traccar",
+      "State": "Running",
+      "StartMode": "Auto",
+      "StartName": "NT AUTHORITY\\NetworkService",
+      "ProcessId": 38452
+    }
+  ],
+  "NewListeners": [
+    {
+      "LocalAddress": "127.0.0.1",
+      "LocalPort": 8082,
+      "OwningProcess": 38452
+    },
+    {
+      "LocalAddress": "127.0.0.1",
+      "LocalPort": 5434,
+      "OwningProcess": 26060
+    },
+    {
+      "LocalAddress": "127.0.0.1",
+      "LocalPort": 5055,
+      "OwningProcess": 38452
+    }
+  ],
+  "DedicatedDatabase": {
+    "database": "traccar_db",
+    "role": "traccar_svc",
+    "positions": 12,
+    "syntheticDevices": 2,
+    "forbiddenFixtureCount": 0,
+    "events": 0,
+    "superuser": false,
+    "createDb": false,
+    "createRole": false
+  },
+  "AfterRestartSimulator": "RESTART_SIMULATOR_VERIFIED",
+  "FreshLatestPositionIds": [
+    12,
+    11
+  ],
+  "BackupRestore": {
+    "Database": "traccar_restore_check",
+    "SyntheticSourcePositions": 4,
+    "SyntheticRestoredPositions": 4,
+    "Result": "PASS",
+    "DatabaseRetained": true,
+    "OriginalDatabaseOverwritten": false
+  },
+  "BackupOffHost": "NOT_CONFIGURED",
+  "BackupSchedule": "NOT_CONFIGURED",
+  "HostRebootTest": "NOT_TESTED",
+  "BridgeRuntimeDeployed": false,
+  "BridgeCredentialsDelivered": false,
+  "FutureProduction": "Vultr Shared CPU VM, Linux preferred; specs/network/retention/backups undecided; not provisioned",
+  "OldWorkspace": "PRESERVED pending complete no-active-reference check",
+  "WorkspaceLivePasswordMatches": 0,
+  "WorkspaceDumpOrSecretFiles": 0,
+  "MemoryAvailableMiB": 5908,
+  "FreeDiskGiB": 49.11,
+  "GitInitialized": false
+}

@@ -1,0 +1,34 @@
+[
+  {
+    "Path": "C:\\Development\\valryde\\valryde-infra\\scripts\\Install-DevelopmentPostgreSQL.ps1",
+    "Hash": "772DBCB512C03173AE2330C36348F405454D390CB4997FC0967E897B39A528C8"
+  },
+  {
+    "Path": "C:\\Development\\valryde\\valryde-infra\\scripts\\Install-DevelopmentTraccar.ps1",
+    "Hash": "1BC6D6DB853E8D01484F587EB1D5D0F4AD8A1ACBE7B6FDA3FD97F9015D709EE8"
+  },
+  {
+    "Path": "C:\\Development\\valryde\\valryde-infra\\scripts\\Start-DevelopmentTraccar.ps1",
+    "Hash": "AE7345207284594BE0061CBE635B9116F223480B4812B455A8FAC1FEDFB62BFB"
+  },
+  {
+    "Path": "C:\\Development\\valryde\\valryde-infra\\scripts\\Test-DevelopmentRecovery.ps1",
+    "Hash": "7B4DE93D71D4FA157FD3C13C3A343949F9FEEF123D5F4A5418136E17D7C16F8B"
+  },
+  {
+    "Path": "C:\\Development\\valryde\\valryde-infra\\scripts\\Development-Common.ps1",
+    "Hash": "9E1ECB57D75B84A494C39849C65FD01F49B4CC1E0004403EFA60A1A417C32115"
+  },
+  {
+    "Path": "C:\\Development\\valryde\\valryde-infra\\scripts\\Test-TraccarDevelopment.py",
+    "Hash": "E793BB1121BEE3D6BB14A3E96DCED1F38AD8C83A5C601DE87E62A74CED19D3C6"
+  },
+  {
+    "Path": "C:\\Development\\valryde\\valryde-infra\\docs\\integration\\AGENT_B_TRACCAR_CONNECTIVITY_HANDOFF.md",
+    "Hash": "D2136F05862B883235EEC9E921EC11239AF06EAE5E61EFDD43490FB077BF2AF1"
+  },
+  {
+    "Path": "C:\\Development\\valryde\\valryde-infra\\docs\\deployment\\LINUX_VULTR_MIGRATION_HANDOFF.md",
+    "Hash": "D7A1626D1101A15BFD71746C9FF6499C69B4111A1A196D993BE9891E5204C694"
+  }
+]

@@ -1,0 +1,33 @@
+# Future Linux / Vultr deployment handoff
+
+Cross-platform source update: the [Ubuntu development guide](../installation/linux/README.md),
+[Vultr preparation](../installation/linux/VULTR_PREPARATION.md) and
+[Windows-to-Linux procedure](../migration/WINDOWS_TO_LINUX.md) now describe native
+source adapters. Actual Ubuntu installation remains UNTESTED. This planning handoff
+does not authorize provisioning and historical Windows observations remain separate.
+
+State: PLANNING ONLY. Owner selected a Vultr Shared CPU VM as the future production target, with Linux preferred but distribution/version, CPU/RAM/disk, networking, retention and backup architecture UNDECIDED. No Vultr account changes, VM, DNS, firewall exposure or production deployment performed. Laptop success is development evidence only, not production capacity certification.
+
+## Source and ownership
+ERWIN / Windows 11 is DEVELOPMENT AND TESTING ONLY, initially expecting exactly two physical GPS devices. Currently there are two explicitly synthetic Traccar fixtures and no installed physical GPS hardware. Traccar 6.16.0, dedicated PostgreSQL 18.6 and future Agent B persistent Bridge are co-located by design; VALRYDE application PostgreSQL/PostGIS remains separate. Agent B retains all bridge code/schema contracts; this handoff does not deploy or modify it.
+
+Environment-specific nonsecret values are recorded in environments/development.json; credentials remain outside Git. Windows bootstrap scripts accept platform paths as parameters and are Windows adapters, not portable application business logic. No Windows paths were added to Agent A/B application code. A Linux adapter should consume equivalent environment configuration and native systemd/package/service conventions; do not copy Windows SCM commands to Linux or silently reuse development sizing.
+
+## Migration sequence (requires later production approval)
+1. Inventory the production candidate: selected Linux distribution/support lifetime, compatible official Traccar release/JVM, PostgreSQL major version/extensions, disk IOPS/growth, memory/commit, clock synchronization, restart policy, access control and restore capacity. Size from measured two-device/load tests and production objectives; no SKU or SLA approved here.
+2. Provision only after owner authorization. Prefer the same PostgreSQL major and Traccar version for the first restore to avoid coupling migration with upgrades. Install official Linux distribution and bundled runtime; verify release integrity. Create separate runtime identities, protected config and a loopback-only PostgreSQL database. Traccar/Bridge bind privately; approve TLS/VPN/reverse proxy and any required real-device ingress separately.
+3. Collect a consistent custom-format pg_dump of ONLY the dedicated Traccar DB, required role/grant definitions and protected configuration inventory. Database dump includes registered devices/uniqueIds, permissions/users, positions/events/history and Traccar schema version. Treat dumps as sensitive even when passwords are hashed. Do not export VALRYDE application data or other laptop clusters. Store transfers/backups encrypted outside repositories.
+4. Windows DPAPI blobs are user/host-bound and must NOT be copied as Linux secret storage. Generate/transfer secrets through an approved private mechanism; re-create Linux role and service credentials, and render destination JDBC/Bridge config privately with destination paths/ports/URLs. Preserve XML escaping and restrictive ACL/mode. Do not put source passwords or cookies in migration logs. Production rotation requires its own approved plan.
+5. Restore first into an isolated Linux validation database. Use explicit ownership mapping (for example no-owner restore with the dedicated destination role) and verify schema/changelog, table counts, users/device identifiers, synthetic/latest/history counts and timestamps. Never overwrite production or an existing application database as a restore test. Confirm DB is loopback-only.
+6. Re-create Traccar config from reviewed destination keys, not a blind Windows XML/path copy. Validate JDBC/schema, private service account sessions, JSON devices/positions/events, authenticated socket, synthetic stationary/moving fixes and persistence. Configure Linux startup order: PostgreSQL readiness -> Traccar -> Agent B Bridge. Test controlled service restart, host reboot separately, and outage/reconnect behavior. Actual Bridge deployment still requires Agent B code/runtime/env compatibility checks and shared-contract acceptance.
+7. Registered tracker identities travel in the Traccar database; device-side endpoint/APN/protocol changes do not. Agent F/operator must separately confirm actual hardware model/protocol, SIM/APN, firmware, uniqueId, physical installation and approved destination address/port. Simulator success must never activate production VALRYDE vehicle mappings or certify hardware. Exact two-device field tests remain required.
+8. Plan a change window and single active ingestion owner. Stop/freeze source ingestion only when approved, take final consistent backup, restore/catch up, verify, then change approved device/DNS/Bridge endpoint configuration. Avoid simultaneous conflicting bridge writers. Keep original source and backup intact until owner accepts results; do not delete databases on successful cutover automatically.
+9. Rollback: retain source DB/config/runtime and encrypted final dump. If validation/cutover fails, stop only new destination ingestion/Bridge, restore approved endpoint routing to the source, and reconcile any interval data according to a reviewed plan. Do not restore an old backup over ongoing application/production data. Record source/destination versions, times, fix/event counts, outstanding gaps and owner decision.
+
+## Production operational decisions still required
+- VM resources, device/reporting-growth estimates and performance acceptance criteria.
+- TLS/VPN/private admin design, firewall allowlists, actual GPS protocol/port and CGNAT/network routing where relevant.
+- Raw telemetry retention: prior MVP 30-day planning baseline is not approval of a production purge policy; retention/legal requirements remain undecided.
+- Encrypted off-host backup destination, frequency/retention, recovery-point/recovery-time objectives, role/config backups and proven restore/reboot exercises.
+- Monitoring/alerts for disk/DB growth, service/bridge health, stale telemetry, clock drift, backup failures and recovery.
+- Owner/Tech Lead release approval and Agent B/F acceptance. Windows simulator/REST/socket proof does not establish commercial production readiness.

@@ -1,0 +1,102 @@
+{
+  "Timestamp": "2026-10-20T02:34:31.3543231+08:00",
+  "Outcome": "RECOVERY_VERIFIED_AFTER_TEST_COMPATIBILITY_FIX",
+  "Mode": "DEVELOPMENT",
+  "Stages": [
+    "Protected custom-format backup and archive TOC verified",
+    "Backup restored into separate new-cluster DB; synthetic counts match",
+    "Only new PG and Traccar services restarted in dependency order; API recovered"
+  ],
+  "Elevated": true,
+  "Backup": {
+    "Path": "C:\\ProgramData\\VALRYDE\\backups\\traccar-development-20261020-023108.dump",
+    "Bytes": 91168,
+    "SHA256": "B30F053461245010D2ED0DFCF44D4740935C7A9B758D21E46394E15989DAEDC1",
+    "LocalProtectedOnly": true,
+    "OffHostCopy": "NOT_CONFIGURED"
+  },
+  "Restore": {
+    "Database": "traccar_restore_check",
+    "SyntheticSourcePositions": 4,
+    "SyntheticRestoredPositions": 4,
+    "Result": "PASS",
+    "DatabaseRetained": true,
+    "OriginalDatabaseOverwritten": false
+  },
+  "InitialVerificationOutcome": "BLOCKED",
+  "ResolvedVerificationError": "Native stage failed: python.exe exit 1 {\r\n  \"timestamp\": \"2026-10-19T18:31:21.445995+00:00\",\r\n  \"mode\": \"DEVELOPMENT\",\r\n  \"physicalGps\": \"PHYSICAL_GPS_PENDING\",\r\n  \"checks\": {\r\n    \"sessionAndCookie\": \"PASS\",\r\n    \"unauthenticatedRESTDenied\": 401\r\n  },\r\n  \"phase\": \"after-restart\",\r\n  \"lastRequest\": \"POST /api/devices\",\r\n  \"version\": \"6.16.0\",\r\n  \"outcome\": \"FAIL\",\r\n  \"error\": {\r\n    \"type\": \"HTTPError\",\r\n    \"status\": 400,\r\n    \"stage\": \"local synthetic verification\"\r\n  }\r\n}\r\n\n",
+  "CorrectiveAction": "Require explicit permission SecurityException for 400 write denial; require fresh position IDs above pre-run IDs in socket, REST and history to exclude cached initial messages.",
+  "SimulatorAfterRestart": {
+    "timestamp": "2026-10-20T02:33:22.264422+08:00",
+    "mode": "DEVELOPMENT",
+    "physicalGps": "PHYSICAL_GPS_PENDING",
+    "checks": {
+      "sessionAndCookie": "PASS",
+      "unauthenticatedRESTDenied": 401,
+      "readonlyDeviceWriteDenied": {
+        "httpStatus": 400,
+        "explicitPermissionSecurityException": true
+      },
+      "serviceAccountFlags": {
+        "administrator": false,
+        "readonly": true,
+        "deviceReadonly": true,
+        "limitCommands": true
+      },
+      "devices": {
+        "result": "PASS",
+        "syntheticDeviceIds": [
+          1,
+          2
+        ],
+        "syntheticUniqueIds": [
+          "VALRYDE-SIM-0001",
+          "VALRYDE-SIM-0002"
+        ]
+      },
+      "positionIdsBeforeRun": {
+        "1": 8,
+        "2": 7
+      },
+      "authenticatedSocketHandshake": "PASS: HTTP 101 + valid accept header",
+      "socketPositionPush": {
+        "result": "PASS",
+        "syntheticDevicesObserved": 2
+      },
+      "latestPositions": {
+        "result": "PASS",
+        "positionIds": [
+          12,
+          11
+        ],
+        "validSyntheticPositions": 2
+      },
+      "history": {
+        "result": "PASS",
+        "counts": {
+          "1": {
+            "total": 6,
+            "freshThisRun": 2
+          },
+          "2": {
+            "total": 6,
+            "freshThisRun": 2
+          }
+        }
+      },
+      "eventsJSON": {
+        "result": "PASS",
+        "counts": {
+          "1": 0,
+          "2": 0
+        }
+      },
+      "restartPersistence": "PASS"
+    },
+    "phase": "after-restart",
+    "lastRequest": "GET /api/reports/events",
+    "version": "6.16.0",
+    "outcome": "RESTART_SIMULATOR_VERIFIED"
+  },
+  "SyntheticPositionsAfterRestart": 12
+}

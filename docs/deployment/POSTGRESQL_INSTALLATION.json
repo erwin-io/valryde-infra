@@ -1,0 +1,77 @@
+﻿{
+    "Timestamp":  "2026-10-20T02:25:39.1228502+08:00",
+    "Outcome":  "POSTGRESQL_READY",
+    "Mode":  "DEVELOPMENT",
+    "ExpectedInitialPhysicalDevices":  2,
+    "Stages":  [
+                   "Elevated token and full preflight verified",
+                   "Dedicated cluster initialized and new NetworkService service running",
+                   "Restricted role login and database existence verified after new-service restart"
+               ],
+    "Elevated":  true,
+    "Preflight":  {
+                      "Timestamp":  "2026-10-20T02:25:23.6570560+08:00",
+                      "HostLabel":  "ERWIN",
+                      "WorkingDirectory":  "C:\\Development\\valryde\\valryde-infra",
+                      "Outcome":  "PREFLIGHT_PASSED_ONLY",
+                      "Elevated":  true,
+                      "MemorySamples":  [
+                                            {
+                                                "AvailableMiB":  6191,
+                                                "CommittedBytes":  22523932672,
+                                                "CommitLimitBytes":  42129068032,
+                                                "CommitPercent":  53,
+                                                "PageReadsPerSecond":  3
+                                            },
+                                            {
+                                                "AvailableMiB":  6219,
+                                                "CommittedBytes":  22495604736,
+                                                "CommitLimitBytes":  42129068032,
+                                                "CommitPercent":  53,
+                                                "PageReadsPerSecond":  0
+                                            },
+                                            {
+                                                "AvailableMiB":  6079,
+                                                "CommittedBytes":  22635102208,
+                                                "CommitLimitBytes":  42129068032,
+                                                "CommitPercent":  53,
+                                                "PageReadsPerSecond":  0
+                                            }
+                                        ],
+                      "MinimumAvailableMiB":  4096,
+                      "MemoryBudgetMeaning":  "Local operational safety budget; not a vendor minimum",
+                      "FreeDiskGiB":  49.68,
+                      "ExpectedDeploymentGiB":  17,
+                      "ProjectedFreeDiskGiB":  32.68,
+                      "MinimumRemainingDiskGiB":  20,
+                      "ProposedDataDirectory":  "C:\\ProgramData\\VALRYDE\\TraccarPostgreSQL\\data",
+                      "ExistingDirectoriesRemainSeparate":  true,
+                      "PortConflicts":  [
+
+                                        ],
+                      "ServiceConflicts":  [
+
+                                           ],
+                      "Blockers":  [
+
+                                   ],
+                      "Note":  "Passing this check does not install or authorize changes to existing clusters."
+                  },
+    "ConnectionEvidence":  "traccar_db|traccar_svc|127.0.0.1|5434",
+    "Listeners":  [
+                      {
+                          "LocalAddress":  "127.0.0.1",
+                          "LocalPort":  5434,
+                          "OwningProcess":  22772
+                      }
+                  ],
+    "Service":  {
+                    "Name":  "valryde-traccar-postgresql",
+                    "State":  "Running",
+                    "StartMode":  "Auto",
+                    "StartName":  "NT AUTHORITY\\NetworkService",
+                    "PathName":  "\"C:\\Program Files\\PostgreSQL\\18\\bin\\pg_ctl.exe\" runservice -N \"valryde-traccar-postgresql\" -D \"C:\\ProgramData\\VALRYDE\\TraccarPostgreSQL\\data\" -w"
+                },
+    "PrivateSecretStore":  "C:\\ProgramData\\VALRYDE\\secrets\\development.dpapi",
+    "FreeMemoryMiB":  6101
+}
