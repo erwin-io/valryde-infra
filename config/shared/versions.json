@@ -1,0 +1,18 @@
+{
+  "contractVersion": 1,
+  "traccar": "6.16.0",
+  "postgresqlMajor": 18,
+  "postgresqlWindows": "18.6",
+  "ubuntu": "24.04",
+  "architecture": "x86_64",
+  "assets": {
+    "windows": {
+      "name": "traccar-windows-64-6.16.0.zip",
+      "sha256": "c7b3a495767fe027dcaaf50133eade6565e63070fb2c139420a99543c3f41c95"
+    },
+    "linux": {
+      "name": "traccar-linux-64-6.16.0.zip",
+      "sha256": "377802780847894bf40dce2eec3f02313844960028324994c17ba9420a19ec89"
+    }
+  }
+}

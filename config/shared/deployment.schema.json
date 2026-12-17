@@ -1,0 +1,357 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "environment",
+    "platform",
+    "osProfile",
+    "purpose",
+    "deploymentEnabled",
+    "postgresql",
+    "traccar",
+    "simulator",
+    "resources",
+    "backup",
+    "health",
+    "windows",
+    "linux"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "environment": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,40}$"
+    },
+    "platform": {
+      "enum": [
+        "windows",
+        "linux"
+      ]
+    },
+    "osProfile": {
+      "enum": [
+        "windows-11-x64",
+        "ubuntu-24.04-x86_64"
+      ]
+    },
+    "purpose": {
+      "enum": [
+        "development",
+        "production-template"
+      ]
+    },
+    "deploymentEnabled": {
+      "type": "boolean"
+    },
+    "postgresql": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "major",
+        "packageVersion",
+        "host",
+        "port",
+        "database",
+        "role",
+        "adminRole",
+        "cluster",
+        "sharedBuffersMiB",
+        "maxConnections",
+        "roleConnectionLimit",
+        "poolSize"
+      ],
+      "properties": {
+        "major": {
+          "const": 18
+        },
+        "packageVersion": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "host": {
+          "const": "127.0.0.1"
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 1024,
+          "maximum": 65535
+        },
+        "database": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,40}$"
+        },
+        "role": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,40}$"
+        },
+        "adminRole": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,40}$"
+        },
+        "cluster": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,40}$"
+        },
+        "sharedBuffersMiB": {
+          "type": "integer",
+          "minimum": 64,
+          "maximum": 65536
+        },
+        "maxConnections": {
+          "type": "integer",
+          "minimum": 10,
+          "maximum": 1000
+        },
+        "roleConnectionLimit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "poolSize": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      }
+    },
+    "traccar": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "host",
+        "webPort",
+        "heapInitialMiB",
+        "heapMaximumMiB",
+        "processors",
+        "protocols"
+      ],
+      "properties": {
+        "version": {
+          "const": "6.16.0"
+        },
+        "host": {
+          "const": "127.0.0.1"
+        },
+        "webPort": {
+          "type": "integer",
+          "minimum": 1024,
+          "maximum": 65535
+        },
+        "heapInitialMiB": {
+          "type": "integer",
+          "minimum": 32,
+          "maximum": 65536
+        },
+        "heapMaximumMiB": {
+          "type": "integer",
+          "minimum": 64,
+          "maximum": 65536
+        },
+        "processors": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 128
+        },
+        "protocols": {
+          "type": "array",
+          "items": {
+            "const": "osmand"
+          },
+          "minItems": 1,
+          "maxItems": 1
+        }
+      }
+    },
+    "simulator": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "host",
+        "port",
+        "fixturePrefix",
+        "devices",
+        "enabled"
+      ],
+      "properties": {
+        "host": {
+          "const": "127.0.0.1"
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 1024,
+          "maximum": 65535
+        },
+        "fixturePrefix": {
+          "const": "VALRYDE-SIM-"
+        },
+        "devices": {
+          "const": 2
+        },
+        "enabled": {
+          "type": "boolean"
+        }
+      }
+    },
+    "resources": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "minimumAvailableMiB",
+        "minimumFreeDiskGiB"
+      ],
+      "properties": {
+        "minimumAvailableMiB": {
+          "type": "integer",
+          "minimum": 512,
+          "maximum": 262144
+        },
+        "minimumFreeDiskGiB": {
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 100000
+        }
+      }
+    },
+    "backup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "directory",
+        "retentionDays",
+        "automaticDeletion",
+        "offHostPolicy"
+      ],
+      "properties": {
+        "directory": {
+          "type": "string",
+          "minLength": 2
+        },
+        "retentionDays": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "automaticDeletion": {
+          "const": false
+        },
+        "offHostPolicy": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "health": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "timeoutSeconds",
+        "retries"
+      ],
+      "properties": {
+        "timeoutSeconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60
+        },
+        "retries": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60
+        }
+      }
+    },
+    "windows": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "runtimeRoot",
+        "traccarRoot",
+        "postgresqlBin",
+        "postgresqlService",
+        "traccarService",
+        "identity",
+        "secretFile"
+      ],
+      "properties": {
+        "runtimeRoot": {
+          "type": "string"
+        },
+        "traccarRoot": {
+          "type": "string"
+        },
+        "postgresqlBin": {
+          "type": "string"
+        },
+        "postgresqlService": {
+          "type": "string"
+        },
+        "traccarService": {
+          "type": "string"
+        },
+        "identity": {
+          "type": "string"
+        },
+        "secretFile": {
+          "type": "string"
+        }
+      }
+    },
+    "linux": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "runtimeRoot",
+        "traccarRoot",
+        "dataDirectory",
+        "configurationDirectory",
+        "postgresqlUnit",
+        "traccarUnit",
+        "postgresqlUser",
+        "traccarUser",
+        "secretFile"
+      ],
+      "properties": {
+        "runtimeRoot": {
+          "type": "string"
+        },
+        "traccarRoot": {
+          "type": "string"
+        },
+        "dataDirectory": {
+          "type": "string"
+        },
+        "configurationDirectory": {
+          "type": "string"
+        },
+        "postgresqlUnit": {
+          "type": "string"
+        },
+        "traccarUnit": {
+          "type": "string"
+        },
+        "postgresqlUser": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,40}$"
+        },
+        "traccarUser": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,40}$"
+        },
+        "secretFile": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://valryde.invalid/deployment.schema.json",
+  "title": "VALRYDE private deployment contract v1"
+}
