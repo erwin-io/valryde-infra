@@ -1,6 +1,6 @@
 # VALRYDE Infra
 
-This repo documents and checks the Windows Traccar setup. Traccar is installed from the upstream release; it is not a VALRYDE source fork. Traccar owns raw tracker telemetry. The VALRYDE application database and the tracking bridge code in `valryde-api` are separate from Traccar's dedicated PostgreSQL database.
+This repo documents and checks the Windows Traccar setup. Traccar is installed from the upstream release; it is not a VALRYDE source fork. Traccar owns raw tracker telemetry. The VALRYDE application database and the standalone worker in [valryde-tracking-bridge](https://github.com/erwin-io/valryde-tracking-bridge) are separate from Traccar's dedicated PostgreSQL database.
 
 ## Check the existing Windows host
 

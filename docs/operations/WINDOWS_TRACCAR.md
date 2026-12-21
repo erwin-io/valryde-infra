@@ -15,3 +15,13 @@ The installed live Traccar configuration is under `C:\Program Files\Traccar\conf
 ## Recovery limits
 
 The checked-in Windows JSON is a template with provisioning disabled. Use the original archive for historical installer/backup guidance only. Before a rebuild, confirm versions, package hashes, service identities, private configuration, and fresh backups. Restore and validate a backup into an isolated database before any cutover; do not test restore on the running database. No fresh-host reinstall or restore drill was performed for this recovery.
+
+## Realtime boundary
+
+Traccar's authenticated WebSocket and REST interfaces are private inputs to the
+standalone Tracking Bridge. Keep the worker on a separately managed host and give
+it only the provider scope and application database write permissions it needs.
+The worker commits tracking state before the separate VALRYDE API WebSocket
+gateway can detect a new revision. All app clients use the VALRYDE gateway and
+REST snapshots; never expose the Traccar socket or service credentials to them.
+This runbook does not configure or certify a hosted client gateway.
