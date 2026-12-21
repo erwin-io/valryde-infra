@@ -1,0 +1,93 @@
+name: Infra CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  configuration:
+    name: Validate non-secret infrastructure templates
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Validate the non-provisioning baseline
+        run: python3 -B scripts/validate/configuration.py config/windows/development.example.json
+      - name: Test configuration guardrails and version pins
+        run: |
+          python3 -B - <<'PY'
+          import copy
+          import json
+          import re
+          import sys
+          import tempfile
+          from pathlib import Path
+
+          sys.path.insert(0, 'scripts/validate')
+          from configuration import load
+
+          source = Path('config/windows/development.example.json')
+          example = load(source)
+          versions = json.loads(Path('config/shared/versions.json').read_text(encoding='utf-8'))
+          assert example['deploymentEnabled'] is False
+          assert example['traccar']['version'] == versions['traccar']
+          assert example['postgresql']['major'] == versions['postgresqlMajor']
+          assert example['postgresql']['packageVersion'] == versions['postgresqlWindows']
+          for platform, asset in versions['assets'].items():
+              assert platform in {'windows', 'linux'}
+              assert asset['name'] == f"traccar-{platform}-64-{versions['traccar']}.zip"
+              assert re.fullmatch(r'[a-f0-9]{64}', asset['sha256'])
+
+          def expect_rejection(path, reason, provisioning=False):
+              try:
+                  load(path, provisioning=provisioning)
+              except ValueError as error:
+                  if reason not in str(error):
+                      raise
+              else:
+                  raise AssertionError(f'Unsafe configuration was accepted: {reason}')
+
+          expect_rejection(source, 'Production template is non-executable', provisioning=True)
+          with tempfile.TemporaryDirectory() as directory:
+              probe = Path(directory) / 'fixture.json'
+              bad = copy.deepcopy(example)
+              bad['postgresql']['port'] = bad['traccar']['webPort']
+              probe.write_text(json.dumps(bad), encoding='utf-8')
+              expect_rejection(probe, 'Listener ports must be distinct')
+              bad = copy.deepcopy(example)
+              bad['postgresql']['unexpectedField'] = 'synthetic'
+              probe.write_text(json.dumps(bad), encoding='utf-8')
+              expect_rejection(probe, 'Unknown fields')
+          PY
+
+  windows-script:
+    name: Parse Windows maintenance scripts without execution
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Check Windows PowerShell syntax
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $scripts = @(Get-ChildItem -LiteralPath 'platforms/windows/maintenance' -Filter '*.ps1' -File -Recurse)
+          if ($scripts.Count -eq 0) { throw 'No maintenance scripts found.' }
+          foreach ($script in $scripts) {
+            $tokens = $null
+            $parseErrors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile(
+              $script.FullName, [ref]$tokens, [ref]$parseErrors)
+            if ($parseErrors.Count -gt 0) {
+              throw ('{0}: {1}' -f $script.Name, ($parseErrors.Message -join '; '))
+            }
+            Write-Output ("Parsed {0}" -f $script.Name)
+          }
