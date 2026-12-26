@@ -31,9 +31,13 @@ $root=(Resolve-Path -LiteralPath $PSScriptRoot).Path
 $entry=Join-Path $root 'simulator.mjs'
 $logDir=Join-Path $env:LOCALAPPDATA 'VALRYDE\GPS-Simulator\logs'
 $description='VALRYDE synthetic five-device 01K demonstration (manual on-demand only)'
-$node=(Get-Command node.exe -CommandType Application -ErrorAction Stop).Source
+# Preserve normal PATH precedence if multiple Node installations exist.
+$node=Get-Command node.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1 -ExpandProperty Source
+if ($node -isnot [string] -or [string]::IsNullOrWhiteSpace($node) -or -not (Test-Path -LiteralPath $node -PathType Leaf)) {
+  throw 'A usable Node.js executable was not resolved from PATH.'
+}
 $major=& $node -p 'process.versions.node.split(".")[0]'
-if ($LASTEXITCODE -ne 0 -or [int]$major -lt 24) { throw 'Install Node.js 24 LTS before using this simulator.' }
+if ($LASTEXITCODE -ne 0 -or $major -isnot [string] -or $major -notmatch '^\d+$' -or [int]$major -lt 24) { throw 'Install Node.js 24 LTS before using this simulator.' }
 if (-not (Test-Path -LiteralPath $entry -PathType Leaf)) { throw 'Simulator entrypoint missing.' }
 if ($entry.Contains('"') -or $logDir.Contains('"')) { throw 'Unsafe path.' }
 $arguments='"{0}" --run --acknowledge-synthetic-demo "--log-dir={1}"' -f $entry,$logDir
