@@ -1,0 +1,8 @@
+{
+  "name": "valryde-01k-gps-simulator",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=24"},
+  "scripts": {"test":"node --test simulator.test.mjs","dry-run":"node simulator.mjs --dry-run","start":"node simulator.mjs --dry-run"}
+}

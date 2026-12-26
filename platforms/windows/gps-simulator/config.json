@@ -1,0 +1,19 @@
+{
+  "routeId": "573665a5-0cd9-4f31-8fe9-e0dd5547328f",
+  "routeCode": "01K",
+  "directionIds": {
+    "toUrgello": "57d61199-fbef-4061-9109-dd29402f0105",
+    "toParkmall": "c480f713-bc65-480a-925f-410f66ad4fa4"
+  },
+  "endpoint": "http://127.0.0.1:5055/",
+  "cadenceSeconds": 10,
+  "maxSpeedKph": 30,
+  "seed": "valryde-01k-demo-v1",
+  "vehicles": [
+    {"id":"VALRYDE-SIM-01K-001","plate":"SIM01K001","direction":"toUrgello","offsetRatio":0.12,"phaseSeconds":0},
+    {"id":"VALRYDE-SIM-01K-002","plate":"SIM01K002","direction":"toUrgello","offsetRatio":0.45,"phaseSeconds":2},
+    {"id":"VALRYDE-SIM-01K-003","plate":"SIM01K003","direction":"toUrgello","offsetRatio":0.80,"phaseSeconds":4},
+    {"id":"VALRYDE-SIM-01K-004","plate":"SIM01K004","direction":"toParkmall","offsetRatio":0.25,"phaseSeconds":6},
+    {"id":"VALRYDE-SIM-01K-005","plate":"SIM01K005","direction":"toParkmall","offsetRatio":0.65,"phaseSeconds":8}
+  ]
+}

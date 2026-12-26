@@ -1,0 +1,114 @@
+<#
+.SYNOPSIS
+  Install, start, stop, inspect or uninstall the manual-on-demand synthetic 01K simulator.
+.DESCRIPTION
+  No admin account/password is stored. Installation never starts telemetry.
+  Start requires explicit acknowledgement and confirmation that the five
+  synthetic device IDs are registered/shared, Bridge ready, and demo isolated
+  or clearly disclosed. Runs as the current interactive user; no automatic
+  login/startup task, no elevated service, no physical-device ID input.
+.EXAMPLE
+  .\Manage-01KSimulator.ps1 -Action Validate
+.EXAMPLE
+  .\Manage-01KSimulator.ps1 -Action Install
+.EXAMPLE
+  .\Manage-01KSimulator.ps1 -Action Start -ConfirmFiveDevicesReady -AcknowledgeSyntheticDemo
+.EXAMPLE
+  .\Manage-01KSimulator.ps1 -Action Stop
+#>
+[CmdletBinding()]
+param(
+  [ValidateSet('Validate','Install','Start','Stop','Status','Uninstall')]
+  [string]$Action='Validate',
+  [switch]$ConfirmFiveDevicesReady,
+  [switch]$AcknowledgeSyntheticDemo
+)
+$ErrorActionPreference='Stop'
+Set-StrictMode -Version Latest
+$taskName='VALRYDE-SIM-01K-HEADLESS'
+$taskPath='\'
+$root=(Resolve-Path -LiteralPath $PSScriptRoot).Path
+$entry=Join-Path $root 'simulator.mjs'
+$logDir=Join-Path $env:LOCALAPPDATA 'VALRYDE\GPS-Simulator\logs'
+$description='VALRYDE synthetic five-device 01K demonstration (manual on-demand only)'
+$node=(Get-Command node.exe -CommandType Application -ErrorAction Stop).Source
+$major=& $node -p 'process.versions.node.split(".")[0]'
+if ($LASTEXITCODE -ne 0 -or [int]$major -lt 24) { throw 'Install Node.js 24 LTS before using this simulator.' }
+if (-not (Test-Path -LiteralPath $entry -PathType Leaf)) { throw 'Simulator entrypoint missing.' }
+if ($entry.Contains('"') -or $logDir.Contains('"')) { throw 'Unsafe path.' }
+$arguments='"{0}" --run --acknowledge-synthetic-demo "--log-dir={1}"' -f $entry,$logDir
+function Find-Task { Get-ScheduledTask -TaskPath $taskPath -TaskName $taskName -ErrorAction SilentlyContinue }
+function Assert-OwnTask($Task) {
+  if ($null -eq $Task) { throw 'Simulator is not installed. Run -Action Install.' }
+  if (@($Task.Actions).Count -ne 1 -or $Task.Description -ne $description -or
+      $Task.Actions[0].Execute -ne $node -or $Task.Actions[0].Arguments -ne $arguments -or
+      $Task.Actions[0].WorkingDirectory -ne $root) {
+    throw 'Existing task differs from this checkout. Refusing to modify or run it.'
+  }
+}
+function Invoke-Validate {
+  & $node --check $entry
+  if ($LASTEXITCODE -ne 0) { throw 'Node.js syntax validation failed.' }
+  & $node $entry --dry-run --ticks=1
+  if ($LASTEXITCODE -ne 0) { throw 'Safe dry-run failed.' }
+}
+function Assert-Readiness {
+  if (-not $ConfirmFiveDevicesReady -or -not $AcknowledgeSyntheticDemo) {
+    throw 'Start requires -ConfirmFiveDevicesReady and -AcknowledgeSyntheticDemo. Confirm registrations/share, approved demo isolation/disclosure and ready Bridge first.'
+  }
+  $traccar=Invoke-WebRequest -UseBasicParsing -Uri 'http://127.0.0.1:8082/api/server' -TimeoutSec 5
+  if ($traccar.StatusCode -ne 200) { throw 'Local Traccar health unavailable.' }
+  $health=Invoke-RestMethod -Uri 'http://127.0.0.1:8091/health' -TimeoutSec 5
+  if($health.state -ne 'RUNNING' -or $health.persistence.leaseHeld -ne $true -or $health.persistence.recoveryReady -ne $true) {
+    throw 'Bridge is not holding a ready tracking lease.'
+  }
+  $tcp=New-Object System.Net.Sockets.TcpClient
+  try { if(-not $tcp.ConnectAsync('127.0.0.1',5055).Wait(1500) -or -not $tcp.Connected){throw 'OsmAnd 5055 is unavailable.'} } finally {$tcp.Dispose()}
+}
+switch($Action){
+  'Validate' { Invoke-Validate; break }
+  'Install' {
+    Invoke-Validate
+    $existing=Find-Task
+    if($null -ne $existing){Assert-OwnTask $existing;Write-Output 'Already installed; no changes made or telemetry started.';break}
+    $currentUser=[System.Security.Principal.WindowsIdentity]::GetCurrent().Name
+    $taskAction=New-ScheduledTaskAction -Execute $node -Argument $arguments -WorkingDirectory $root
+    $principal=New-ScheduledTaskPrincipal -UserId $currentUser -LogonType Interactive -RunLevel Limited
+    $settings=New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+    Register-ScheduledTask -TaskName $taskName -TaskPath $taskPath -Description $description -Action $taskAction -Principal $principal -Settings $settings | Out-Null
+    $created=Find-Task;Assert-OwnTask $created
+    Write-Output 'Installed as an on-demand task, not running. No automatic trigger.'
+    break
+  }
+  'Start' {
+    $task=Find-Task;Assert-OwnTask $task
+    if($task.State -eq 'Running'){Write-Output 'Simulator is already running.';break}
+    Assert-Readiness
+    Start-ScheduledTask -TaskName $taskName -TaskPath $taskPath
+    Write-Output "Simulator start requested. Check -Action Status and logs in $logDir"
+    break
+  }
+  'Stop' {
+    $task=Find-Task;Assert-OwnTask $task
+    if($task.State -eq 'Running'){Stop-ScheduledTask -TaskName $taskName -TaskPath $taskPath}
+    Write-Output 'Simulator stop requested; no more telemetry after the task exits. Existing positions expire naturally.'
+    break
+  }
+  'Status' {
+    $task=Find-Task
+    if($null -eq $task){Write-Output 'Not installed.';break}
+    Assert-OwnTask $task
+    $info=Get-ScheduledTaskInfo -TaskName $taskName -TaskPath $taskPath
+    [pscustomobject]@{Task=$taskName;State=$task.State;LastRunTime=$info.LastRunTime;LastTaskResult=$info.LastTaskResult;LogDirectory=$logDir}
+    break
+  }
+  'Uninstall' {
+    $task=Find-Task
+    if($null -eq $task){Write-Output 'Already uninstalled.';break}
+    Assert-OwnTask $task
+    if($task.State -eq 'Running'){Stop-ScheduledTask -TaskName $taskName -TaskPath $taskPath}
+    Unregister-ScheduledTask -TaskName $taskName -TaskPath $taskPath -Confirm:$false
+    Write-Output "Simulator task uninstalled; source, logs and device records untouched."
+    break
+  }
+}

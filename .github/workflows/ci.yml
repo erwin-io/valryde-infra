@@ -67,6 +67,23 @@ jobs:
               expect_rejection(probe, 'Unknown fields')
           PY
 
+  simulator:
+    name: Verify synthetic GPS movement and protocol
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24.x'
+      - name: Offline simulator test and CLI dry-run (no real telemetry)
+        working-directory: platforms/windows/gps-simulator
+        run: |
+          npm test
+          node simulator.mjs --dry-run --ticks=1
+
   windows-script:
     name: Parse Windows maintenance scripts without execution
     runs-on: windows-latest
@@ -79,7 +96,7 @@ jobs:
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
-          $scripts = @(Get-ChildItem -LiteralPath 'platforms/windows/maintenance' -Filter '*.ps1' -File -Recurse)
+          $scripts = @(Get-ChildItem -LiteralPath 'platforms/windows' -Filter '*.ps1' -File -Recurse)
           if ($scripts.Count -eq 0) { throw 'No maintenance scripts found.' }
           foreach ($script in $scripts) {
             $tokens = $null
