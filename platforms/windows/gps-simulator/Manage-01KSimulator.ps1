@@ -36,8 +36,11 @@ $node=Get-Command node.exe -CommandType Application -ErrorAction Stop | Select-O
 if ($node -isnot [string] -or [string]::IsNullOrWhiteSpace($node) -or -not (Test-Path -LiteralPath $node -PathType Leaf)) {
   throw 'A usable Node.js executable was not resolved from PATH.'
 }
-$major=& $node -p 'process.versions.node.split(".")[0]'
-if ($LASTEXITCODE -ne 0 -or $major -isnot [string] -or $major -notmatch '^\d+$' -or [int]$major -lt 24) { throw 'Install Node.js 24 LTS before using this simulator.' }
+# Native --version avoids Windows PowerShell 5.1 quote mangling of JS expressions.
+$version=& $node --version
+if ($LASTEXITCODE -ne 0 -or $version -isnot [string]) { throw 'Node.js version could not be read.' }
+$parsed=[regex]::Match($version.Trim(), '^v([0-9]+)\.[0-9]+\.[0-9]+$')
+if (-not $parsed.Success -or [int]$parsed.Groups[1].Value -lt 24) { throw 'Install Node.js 24 LTS before using this simulator.' }
 if (-not (Test-Path -LiteralPath $entry -PathType Leaf)) { throw 'Simulator entrypoint missing.' }
 if ($entry.Contains('"') -or $logDir.Contains('"')) { throw 'Unsafe path.' }
 $arguments='"{0}" --run --acknowledge-synthetic-demo "--log-dir={1}"' -f $entry,$logDir
