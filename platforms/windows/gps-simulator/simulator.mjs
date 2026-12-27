@@ -4,10 +4,13 @@ import os from 'node:os';
 import {pathToFileURL} from 'node:url';
 import {setTimeout as delay} from 'node:timers/promises';
 import {performance} from 'node:perf_hooks';
-import {fleet,validateConfig,loadRoute,snapshotFromPublic,routeFingerprint,ROUTE_SOURCE,ENDPOINT,DEVICE_IDS} from './model.mjs';
+import {fleet,validateConfig,loadRoute,snapshotFromPublic,routeFingerprint,ENDPOINT,DEVICE_IDS,ROUTE_PROFILES} from './model.mjs';
 
-export function readConfig(){return validateConfig(JSON.parse(fs.readFileSync(new URL('./config.json',import.meta.url),'utf8')));}
-export function readFixture(){const route=JSON.parse(fs.readFileSync(new URL('./route-01k.json',import.meta.url),'utf8'));loadRoute(route);return route;}
+export function readConfig(profile=ROUTE_PROFILES['01K'],live=false){
+ const file=profile.code==='01K'?'./config.json':live?'./config-04l.local.json':'./config-04l.example.json';
+ return validateConfig(JSON.parse(fs.readFileSync(new URL(file,import.meta.url),'utf8')),profile);
+}
+export function readFixture(profile=ROUTE_PROFILES['01K']){const route=JSON.parse(fs.readFileSync(new URL('./route-'+profile.code.toLowerCase()+'.json',import.meta.url),'utf8'));loadRoute(route,profile);return route;}
 export class TransientRouteError extends Error {}
 const monitorGraceMs=180000,monitorIntervalMs=60000,retryDelays=[10000,20000,30000];
 function transientNetwork(error){
@@ -16,11 +19,11 @@ function transientNetwork(error){
   'UND_ERR_CONNECT_TIMEOUT','UND_ERR_HEADERS_TIMEOUT','UND_ERR_BODY_TIMEOUT','UND_ERR_SOCKET'].includes(code)
   ||(error instanceof TypeError&&error.cause===undefined&&['fetch failed','terminated','Failed to fetch'].includes(error.message));
 }
-export async function fetchCanonicalRoute(fetchImpl=fetch,signal){
+export async function fetchCanonicalRoute(fetchImpl=fetch,signal,profile=ROUTE_PROFILES['01K']){
  let response,body;
  const timeout=AbortSignal.timeout(5000);
  try{
-  response=await fetchImpl(ROUTE_SOURCE,{redirect:'error',cache:'no-store',signal:signal?AbortSignal.any([signal,timeout]):timeout});
+  response=await fetchImpl(profile.source,{redirect:'error',cache:'no-store',signal:signal?AbortSignal.any([signal,timeout]):timeout});
   if(!response.ok){
    await response.body?.cancel().catch(()=>{});
    const message='Canonical route fetch failed: HTTP '+response.status;
@@ -34,11 +37,11 @@ export async function fetchCanonicalRoute(fetchImpl=fetch,signal){
   if(timeout.aborted||transientNetwork(error))throw new TransientRouteError('Canonical route temporarily unavailable');
   throw error;
  }
- const route=snapshotFromPublic(body);loadRoute(route);return route;
+ const route=snapshotFromPublic(body,profile);loadRoute(route,profile);return route;
 }
 // Last verified canonical route grants a bounded lease, not indefinite authority.
 // Only a complete, identical public route revalidation extends this lease.
-export function createRouteMonitor({fingerprint,verifiedAt,fetchRoute,signal,stop,log=()=>{},now=()=>performance.now(),sleep=delay}){
+export function createRouteMonitor({fingerprint,verifiedAt,fetchRoute,signal,stop,log=()=>{},now=()=>performance.now(),sleep=delay,profile=ROUTE_PROFILES['01K']}){
  let lastVerified=verifiedAt,paused=false,generation=0,failures=0,stopped=false;
  function gate(){
   if(stopped||signal?.aborted)return {allowed:false,generation};
@@ -56,7 +59,7 @@ export function createRouteMonitor({fingerprint,verifiedAt,fetchRoute,signal,sto
    try{
     const updated=await fetchRoute(signal);
     if(signal?.aborted)return;
-    if(routeFingerprint(updated)!==fingerprint)throw Error('Active 01K route changed; stop and restart after review');
+    if(routeFingerprint(updated,profile)!==fingerprint)throw Error('Active '+profile.code+' route changed; stop and restart after review');
     // A long-running fetch may return after the prior route lease expired.
     gate();lastVerified=now();
     if(paused){paused=false;log({event:'route-monitor-resumed'});}
@@ -77,11 +80,12 @@ export function createRouteMonitor({fingerprint,verifiedAt,fetchRoute,signal,sto
 // Only the fixed synthetic IDs, loopback endpoint, actual measured simulated
 // positions and current timestamps are accepted. Alternate loopback port is a
 // dependency-injected test seam; CLI cannot override actual target.
-export function createOsmAndSender(endpoint=ENDPOINT,request=fetch){
+export function createOsmAndSender(endpoint=ENDPOINT,request=fetch,approvedIds=DEVICE_IDS){
+ const allowlist=new Set(approvedIds);
  const base=new URL(endpoint);
  if(base.protocol!=='http:'||base.hostname!=='127.0.0.1'||!base.port||base.pathname!=='/'||base.search||base.hash||base.username||base.password)throw Error('OsmAnd endpoint must be explicit loopback HTTP');
  return async (fix,signal)=>{
-  if(!DEVICE_IDS.includes(fix.id)||!Number.isFinite(fix.latitude)||fix.latitude<10.2||fix.latitude>10.4||
+  if(!allowlist.has(fix.id)||!Number.isFinite(fix.latitude)||fix.latitude<10.2||fix.latitude>10.4||
      !Number.isFinite(fix.longitude)||fix.longitude<123.8||fix.longitude>124||
      !Number.isFinite(fix.speedKph)||fix.speedKph<0||fix.speedKph>30.0001||
      !Number.isFinite(fix.heading)||fix.heading<0||fix.heading>=360)throw Error('Invalid synthetic fix');
@@ -111,10 +115,11 @@ function logger(directory){
  };
 }
 export function parseArgs(args){
- const out={mode:'dry-run',ticks:3,ack:false,logDir:null,seed:null};
+ const out={mode:'dry-run',ticks:3,ack:false,logDir:null,seed:null,profile:'01K'};
  for(const arg of args){
   if(arg==='--dry-run')out.mode='dry-run';
   else if(arg==='--run')out.mode='run';
+  else if(arg.startsWith('--profile=')){out.profile=arg.slice(10);if(!Object.hasOwn(ROUTE_PROFILES,out.profile))throw Error('Unsupported simulator profile');}
   else if(arg==='--acknowledge-synthetic-demo')out.ack=true;
   else if(arg.startsWith('--ticks='))out.ticks=Number(arg.slice(8));
   else if(arg.startsWith('--seed='))out.seed=arg.slice(7);
@@ -155,19 +160,19 @@ function clampElapsed(s){return Math.min(10,Math.max(0,s));}
 export async function main(args=process.argv.slice(2)){
  const o=parseArgs(args);
  if(o.mode==='help'){console.log('Node.js 24+ | default: --dry-run --ticks=3 | run: --run --acknowledge-synthetic-demo [--seed=...] [--log-dir=...]');return;}
- const config=readConfig();if(o.seed!==null)config.seed=o.seed;validateConfig(config);
+ const profile=ROUTE_PROFILES[o.profile],config=readConfig(profile,o.mode==='run');if(o.seed!==null)config.seed=o.seed;validateConfig(config,profile);
  if(o.mode==='dry-run'){
-   const vehicles=fleet(config,readFixture());
+   const vehicles=fleet(config,readFixture(profile),profile);
    for(let n=0;n<o.ticks;n++)for(const v of vehicles)console.log(JSON.stringify({mode:'dry-run',tick:n,phaseSeconds:v.phaseSeconds,...v.advance(n===0?0:10)}));
    return;
  }
  const abort=new AbortController(),stop=()=>abort.abort();
  process.once('SIGINT',stop);process.once('SIGTERM',stop);
- const directory=o.logDir??path.join(os.homedir(),'.valryde-01k-simulator','logs'),log=logger(directory);
+ const directory=o.logDir??path.join(os.homedir(),'.valryde-'+profile.code.toLowerCase()+'-simulator','logs'),log=logger(directory);
  let routeMonitor;
  try{
-   const snapshot=await fetchCanonicalRoute(fetch,abort.signal),verifiedAt=performance.now(),fingerprint=routeFingerprint(snapshot);
-   const vehicles=fleet(config,snapshot);
+   const snapshot=await fetchCanonicalRoute(fetch,abort.signal,profile),verifiedAt=performance.now(),fingerprint=routeFingerprint(snapshot,profile);
+   const vehicles=fleet(config,snapshot,profile);
    const server=await fetch('http://127.0.0.1:8082/api/server',{redirect:'error',signal:AbortSignal.timeout(3000)});
    if(!server.ok)throw Error('Local Traccar is not ready');await server.body?.cancel();
    const bridgeResponse=await fetch('http://127.0.0.1:8091/health',{redirect:'error',signal:AbortSignal.timeout(3000)});
@@ -175,11 +180,11 @@ export async function main(args=process.argv.slice(2)){
    const bridge=await bridgeResponse.json();
    if(bridge.state!=='RUNNING'||bridge.persistence?.leaseHeld!==true||bridge.persistence?.recoveryReady!==true)
      throw Error('Local Bridge must hold ready lease before simulator may send');
-   log({event:'synthetic-demo-start',routeId:config.routeId,routeFingerprint:fingerprint,devices:DEVICE_IDS});
-   const monitor=createRouteMonitor({fingerprint,verifiedAt,fetchRoute:signal=>fetchCanonicalRoute(fetch,signal),signal:abort.signal,stop,log});
+   log({event:'synthetic-demo-start',routeId:config.routeId,routeFingerprint:fingerprint,devices:config.vehicles.map(v=>v.id)});
+   const monitor=createRouteMonitor({fingerprint,verifiedAt,fetchRoute:signal=>fetchCanonicalRoute(fetch,signal,profile),signal:abort.signal,stop,log,profile});
    routeMonitor=monitor.run();
    // A monitor infrastructure failure must stop the sender as well.
-   await Promise.all([routeMonitor.catch(error=>{stop();throw error;}),runFleet(vehicles,createOsmAndSender(),{signal:abort.signal,log,routeGate:monitor.gate})]);
+   await Promise.all([routeMonitor.catch(error=>{stop();throw error;}),runFleet(vehicles,createOsmAndSender(ENDPOINT,fetch,config.vehicles.map(v=>v.id)),{signal:abort.signal,log,routeGate:monitor.gate})]);
  }finally{stop();if(routeMonitor)await routeMonitor.catch(()=>{});process.removeListener('SIGINT',stop);process.removeListener('SIGTERM',stop);log({event:'synthetic-demo-stop'});}
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(path.resolve(process.argv[1])).href){

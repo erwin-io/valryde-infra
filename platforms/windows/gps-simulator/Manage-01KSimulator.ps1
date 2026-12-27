@@ -20,17 +20,19 @@
 param(
   [ValidateSet('Validate','Install','Start','Stop','Status','Uninstall')]
   [string]$Action='Validate',
+  [ValidateSet('01K','04L')][string]$Profile='01K',
   [switch]$ConfirmFiveDevicesReady,
+  [switch]$ConfirmDevicesReady,
   [switch]$AcknowledgeSyntheticDemo
 )
 $ErrorActionPreference='Stop'
 Set-StrictMode -Version Latest
-$taskName='VALRYDE-SIM-01K-HEADLESS'
+$taskName='VALRYDE-SIM-{0}-HEADLESS' -f $Profile
 $taskPath='\'
 $root=(Resolve-Path -LiteralPath $PSScriptRoot).Path
 $entry=Join-Path $root 'simulator.mjs'
-$logDir=Join-Path $env:LOCALAPPDATA 'VALRYDE\GPS-Simulator\logs'
-$description='VALRYDE synthetic five-device 01K demonstration (manual on-demand only)'
+$logDir=Join-Path $env:LOCALAPPDATA $(if($Profile -eq '01K'){'VALRYDE\GPS-Simulator\logs'}else{'VALRYDE\GPS-Simulator-04L\logs'})
+$description=if($Profile -eq '01K'){'VALRYDE synthetic five-device 01K demonstration (manual on-demand only)'}else{'VALRYDE synthetic two-device 04L controlled demonstration (manual on-demand only)'}
 # Preserve normal PATH precedence if multiple Node installations exist.
 $node=Get-Command node.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1 -ExpandProperty Source
 if ($node -isnot [string] -or [string]::IsNullOrWhiteSpace($node) -or -not (Test-Path -LiteralPath $node -PathType Leaf)) {
@@ -43,7 +45,8 @@ $parsed=[regex]::Match($version.Trim(), '^v([0-9]+)\.[0-9]+\.[0-9]+$')
 if (-not $parsed.Success -or [int]$parsed.Groups[1].Value -lt 24) { throw 'Install Node.js 24 LTS before using this simulator.' }
 if (-not (Test-Path -LiteralPath $entry -PathType Leaf)) { throw 'Simulator entrypoint missing.' }
 if ($entry.Contains('"') -or $logDir.Contains('"')) { throw 'Unsafe path.' }
-$arguments='"{0}" --run --acknowledge-synthetic-demo "--log-dir={1}"' -f $entry,$logDir
+$profileArgument=if($Profile -eq '04L'){' --profile=04L'}else{''}
+$arguments='"{0}" --run --acknowledge-synthetic-demo "--log-dir={1}"{2}' -f $entry,$logDir,$profileArgument
 function Find-Task { Get-ScheduledTask -TaskPath $taskPath -TaskName $taskName -ErrorAction SilentlyContinue }
 function Assert-OwnTask($Task) {
   if ($null -eq $Task) { throw 'Simulator is not installed. Run -Action Install.' }
@@ -56,13 +59,14 @@ function Assert-OwnTask($Task) {
 function Invoke-Validate {
   & $node --check $entry
   if ($LASTEXITCODE -ne 0) { throw 'Node.js syntax validation failed.' }
-  & $node $entry --dry-run --ticks=1
+  & $node $entry --dry-run --ticks=1 "--profile=$Profile"
   if ($LASTEXITCODE -ne 0) { throw 'Safe dry-run failed.' }
 }
 function Assert-Readiness {
-  if (-not $ConfirmFiveDevicesReady -or -not $AcknowledgeSyntheticDemo) {
-    throw 'Start requires -ConfirmFiveDevicesReady and -AcknowledgeSyntheticDemo. Confirm registrations/share, approved demo isolation/disclosure and ready Bridge first.'
+  if (-not ($ConfirmDevicesReady -or ($Profile -eq '01K' -and $ConfirmFiveDevicesReady)) -or -not $AcknowledgeSyntheticDemo) {
+    throw 'Start requires -ConfirmDevicesReady (or -ConfirmFiveDevicesReady for 01K) and -AcknowledgeSyntheticDemo. Confirm registrations/share, approved demo isolation/disclosure and ready Bridge first.'
   }
+  if($Profile -eq '04L' -and -not (Test-Path -LiteralPath (Join-Path $root 'config-04l.local.json') -PathType Leaf)){throw 'A private, approved 04L test configuration is required.'}
   $traccar=Invoke-WebRequest -UseBasicParsing -Uri 'http://127.0.0.1:8082/api/server' -TimeoutSec 5
   if ($traccar.StatusCode -ne 200) { throw 'Local Traccar health unavailable.' }
   $health=Invoke-RestMethod -Uri 'http://127.0.0.1:8091/health' -TimeoutSec 5

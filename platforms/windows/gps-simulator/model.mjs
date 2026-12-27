@@ -5,6 +5,11 @@ export const DIRECTION_IDS=Object.freeze({toUrgello:'57d61199-fbef-4061-9109-dd2
 export const DEVICE_IDS=Object.freeze(Array.from({length:5},(_,i)=>'VALRYDE-SIM-01K-'+String(i+1).padStart(3,'0')));
 export const ENDPOINT='http://127.0.0.1:5055/';
 export const ROUTE_SOURCE='https://valryde-api.vercel.app/api/transit-routes?q=01K';
+export const ROUTE_PROFILES=Object.freeze({
+ '01K': Object.freeze({code:'01K',id:ROUTE_ID,directions:DIRECTION_IDS,minLength:4000,count:5,source:ROUTE_SOURCE}),
+ '04L': Object.freeze({code:'04L',id:'8307c821-3395-4965-8638-1cbc524f2745',directions:Object.freeze({toJYSquare:'611f55cc-ec01-4d1b-8eea-d8489c2669c8',toSMCity:'2bcbd410-4a05-4a6b-bc31-36c4bd97bb5c'}),minLength:3500,count:2,source:'https://valryde-api.vercel.app/api/transit-routes?q=04L'})
+});
+const defaultProfile=ROUTE_PROFILES['01K'];
 export const DEFAULT_TERMINAL_DWELL_SECONDS=Object.freeze({min:120,max:300});
 const RAD=Math.PI/180;
 const clamp=(value,lo,hi)=>Math.max(lo,Math.min(hi,value));
@@ -26,21 +31,24 @@ function rand(seed){
  let n=createHash('sha256').update(seed).digest().readUInt32LE()||1;
  return ()=>{n^=n<<13;n^=n>>>17;n^=n<<5;return (n>>>0)/4294967296;};
 }
-export function validateConfig(c){
- assert(c?.routeId===ROUTE_ID&&c.routeCode==='01K','Only canonical 01K is supported');
+export function validateConfig(c,profile=defaultProfile){
+ assert(c?.routeId===profile.id&&c.routeCode===profile.code,'Only the selected canonical route is supported');
  assert(c.endpoint===ENDPOINT&&c.cadenceSeconds===10,'Fixed local OsmAnd endpoint and ten-second cadence required');
- assert(c.directionIds?.toUrgello===DIRECTION_IDS.toUrgello&&c.directionIds?.toParkmall===DIRECTION_IDS.toParkmall,'Unexpected direction IDs');
+ assert(Object.keys(c.directionIds??{}).length===2&&Object.entries(profile.directions).every(([key,id])=>c.directionIds?.[key]===id),'Unexpected direction IDs');
  assert(finite(c.maxSpeedKph)&&c.maxSpeedKph>=15&&c.maxSpeedKph<=30,'Conservative speed cap must be 15–30 km/h');
  const dwell=c.terminalDwellSeconds===undefined?DEFAULT_TERMINAL_DWELL_SECONDS:c.terminalDwellSeconds;
  assert(dwell!==null&&Number.isInteger(dwell.min)&&Number.isInteger(dwell.max)&&dwell.min>=60&&dwell.max<=900&&dwell.min<dwell.max,
    'Terminal dwell minimum and maximum must be ascending integers within 60–900 seconds');
  assert(typeof c.seed==='string'&&c.seed.length>0&&c.seed.length<=128,'Invalid seed');
- assert(Array.isArray(c.vehicles)&&c.vehicles.length===5,'Exactly five synthetic vehicles required');
- const seen=new Set();
+ assert(Array.isArray(c.vehicles)&&c.vehicles.length===profile.count,'Unexpected synthetic vehicle count');
+ if(profile.code==='04L')assert(c.testOnly===true,'04L requires explicit testOnly configuration');
+ const seen=new Set(),ids=new Set(),plates=new Set();
  for(let i=0;i<c.vehicles.length;i++){
  const v=c.vehicles[i];
- assert(v.id===DEVICE_IDS[i]&&v.plate==='SIM01K'+String(i+1).padStart(3,'0'),'Unexpected synthetic identity');
- assert(Object.hasOwn(DIRECTION_IDS,v.direction)&&finite(v.offsetRatio)&&v.offsetRatio>=0&&v.offsetRatio<1,'Invalid initial direction/offset');
+ if(profile.code==='01K')assert(v.id===DEVICE_IDS[i]&&v.plate==='SIM01K'+String(i+1).padStart(3,'0'),'Unexpected synthetic identity');
+ else assert(typeof v.id==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(v.id)&&typeof v.plate==='string'&&/^[A-Za-z0-9_-]{1,32}$/.test(v.plate)&&!ids.has(v.id)&&!plates.has(v.plate),'Invalid or duplicate authorized demo identity');
+ ids.add(v.id);plates.add(v.plate);
+ assert(Object.hasOwn(profile.directions,v.direction)&&finite(v.offsetRatio)&&v.offsetRatio>=0&&v.offsetRatio<1,'Invalid initial direction/offset');
  assert(Number.isInteger(v.phaseSeconds)&&v.phaseSeconds>=0&&v.phaseSeconds<10&&!seen.has(v.phaseSeconds),'Independent phases required');
  seen.add(v.phaseSeconds);
  }
@@ -48,7 +56,7 @@ export function validateConfig(c){
 }
 
 export class Path {
- constructor(raw){
+ constructor(raw,minLength=4000){
    assert(raw?.type==='LineString'&&Array.isArray(raw.coordinates)&&raw.coordinates.length>=8&&raw.coordinates.length<=10000,'Invalid direction geometry');
    this.coordinates=[];this.cumulative=[0];
    for(const p of raw.coordinates){
@@ -59,7 +67,7 @@ export class Path {
      if(length<0.05)continue;
      this.coordinates.push(p.slice());this.cumulative.push(this.cumulative.at(-1)+length);
    }
-   this.length=this.cumulative.at(-1);assert(this.length>=4000&&this.length<=15000,'Implausible direction length');
+   this.length=this.cumulative.at(-1);assert(this.length>=minLength&&this.length<=15000,'Implausible direction length');
  }
  sample(at){
    const meter=clamp(at,0,this.length);let lo=1,hi=this.cumulative.length-1;
@@ -68,31 +76,32 @@ export class Path {
    return {coordinate:lerp(a,b,clamp(fraction,0,1)),heading:bearing(a,b)};
  }
 }
-export function loadRoute(snapshot){
- assert(snapshot?.routeId===ROUTE_ID&&snapshot.routeCode==='01K'&&snapshot.directions?.length===2,'Canonical route and two active directions required');
+export function loadRoute(snapshot,profile=defaultProfile){
+ assert(snapshot?.routeId===profile.id&&snapshot.routeCode===profile.code&&snapshot.directions?.length===2,'Canonical route and two active directions required');
  const paths={};
- for(const key of Object.keys(DIRECTION_IDS)){
-  const direction=snapshot.directions.find(x=>x.id===DIRECTION_IDS[key]);
+ for(const key of Object.keys(profile.directions)){
+  const direction=snapshot.directions.find(x=>x.id===profile.directions[key]);
   assert(direction,'Missing required active direction '+key);
-  paths[key]=new Path(direction.geometry);
+  paths[key]=new Path(direction.geometry,profile.minLength);
  }
- const a=paths.toUrgello,b=paths.toParkmall;
+ const [a,b]=Object.values(paths);
  assert(distance(a.coordinates.at(-1),b.coordinates[0])<=20&&distance(b.coordinates.at(-1),a.coordinates[0])<=20,'Terminal geometry mismatch');
  return paths;
 }
-export function snapshotFromPublic(result){
- const route=result?.routes?.find(x=>x.id===ROUTE_ID&&x.routeCode==='01K');
+export function snapshotFromPublic(result,profile=defaultProfile){
+ const route=result?.routes?.find(x=>x.id===profile.id&&x.routeCode===profile.code);
  assert(route?.status==='ACTIVE'&&Array.isArray(route.directions)&&route.directions.length===2
    &&route.directions.every(d=>d?.status==='ACTIVE'&&d.routeId===route.id&&typeof d.updatedAt==='string'&&Number.isFinite(Date.parse(d.updatedAt))
      &&typeof d.directionLabel==='string'&&typeof d.originName==='string'&&typeof d.destinationName==='string'
-     &&Number.isInteger(d.corridorM)&&d.corridorM>0),'Public canonical 01K route not available in both active directions');
+     &&Number.isInteger(d.corridorM)&&d.corridorM>0),'Public canonical '+profile.code+' route not available in both active directions');
  return {routeId:route.id,routeCode:route.routeCode,directions:route.directions.map(d=>({id:d.id,directionLabel:d.directionLabel,originName:d.originName,destinationName:d.destinationName,geometry:d.geometry,status:d.status,corridorM:d.corridorM,updatedAt:d.updatedAt}))};
 }
-export function routeFingerprint(snapshot){
- return createHash('sha256').update(JSON.stringify(Object.keys(DIRECTION_IDS).map(key=>[DIRECTION_IDS[key],((d)=>d&&[d.geometry,d.status,d.corridorM,d.updatedAt,d.directionLabel,d.originName,d.destinationName])(snapshot.directions.find(d=>d.id===DIRECTION_IDS[key]))]))).digest('hex');
+export function routeFingerprint(snapshot,profile=defaultProfile){
+ return createHash('sha256').update(JSON.stringify(Object.keys(profile.directions).map(key=>[profile.directions[key],((d)=>d&&[d.geometry,d.status,d.corridorM,d.updatedAt,d.directionLabel,d.originName,d.destinationName])(snapshot.directions.find(d=>d.id===profile.directions[key]))]))).digest('hex');
 }
 export class Vehicle {
  constructor(vehicle,paths,config){
+  this.directionIds=config.directionIds;this.directionKeys=Object.keys(paths);
   this.id=vehicle.id;this.plate=vehicle.plate;this.direction=vehicle.direction;this.paths=paths;this.phaseSeconds=vehicle.phaseSeconds;
   this.random=rand(config.seed+':'+this.id);this.maxSpeed=config.maxSpeedKph/3.6;
   this.terminalDwellSeconds=config.terminalDwellSeconds??DEFAULT_TERMINAL_DWELL_SECONDS;
@@ -112,7 +121,7 @@ export class Vehicle {
  get path(){return this.paths[this.direction];}
  between(a,b){return a+(b-a)*this.random();}
  targetCruise(){return clamp(this.cruiseMean+this.between(-3.5,4),10,this.maxSpeed*3.6)/3.6;}
- nextDirection(){return this.direction==='toUrgello'?'toParkmall':'toUrgello';}
+ nextDirection(){return this.direction===this.directionKeys[0]?this.directionKeys[1]:this.directionKeys[0];}
  advance(seconds){
   assert(finite(seconds)&&seconds>=0&&seconds<=10,'Advance must be bounded to 0–10 seconds');
   for(let elapsed=0;elapsed<seconds;elapsed+=.5)this.step(Math.min(.5,seconds-elapsed));
@@ -156,18 +165,18 @@ export class Vehicle {
   }
  }
  beginLeg(next){
-  this.direction=next;this.progress=0;this.speed=0;this.seam=null;this.state='moving';if(next==='toUrgello')this.laps++;
+  this.direction=next;this.progress=0;this.speed=0;this.seam=null;this.state='moving';if(next===this.directionKeys[0])this.laps++;
   this.passengerAt=Math.min(this.path.length,this.between(180,520)*this.stopSpacing);this.trafficAt=null;this.trafficIn=this.between(50,180);
   this.heading=this.path.sample(0).heading;
  }
  fix(){
   const coordinate=this.seam?lerp(this.seam.from,this.seam.to,this.seam.progress/this.seam.length):this.path.sample(this.progress).coordinate;
-  return {id:this.id,plate:this.plate,directionId:DIRECTION_IDS[this.direction],direction:this.direction,
+  return {id:this.id,plate:this.plate,directionId:this.directionIds[this.direction],direction:this.direction,
     latitude:coordinate[1],longitude:coordinate[0],heading:this.heading,speedKph:this.speed*3.6,
     progressM:this.progress,state:this.state,laps:this.laps,stops:{...this.stops}};
  }
 }
-export function fleet(config,snapshot){
- validateConfig(config);const paths=loadRoute(snapshot);
+export function fleet(config,snapshot,profile=defaultProfile){
+ validateConfig(config,profile);const paths=loadRoute(snapshot,profile);
  return config.vehicles.map(v=>new Vehicle(v,paths,config));
 }

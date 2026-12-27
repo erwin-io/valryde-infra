@@ -126,3 +126,43 @@ format/allowlist and Windows PowerShell syntax/CI checks are covered.
 Actual server/device registration, live integration with Traccar and the
 Bridge, and authorized Commuter visual checks are separate acceptance gates:
 do not assume this project alone proves them.
+
+
+## Separate 04L controlled demonstration (two vehicles)
+
+The original 01K profile and its five fixed device IDs remain unchanged. Use
+`node simulator.mjs --profile=04L --dry-run --ticks=6` to validate the approved
+04L two-direction path and two independent simulated jeepneys offline.
+
+For a closed, explicitly approved demo, copy `config-04l.example.json` to
+`config-04l.local.json` (ignored by Git). Set the two vehicle IDs and plates to
+the operator-authorized temporary test registrations only. Do not copy any
+physical tracker identifier unless the operator confirms the corresponding
+vehicle is solely a test record and the real hardware is not installed or
+reporting. Never run against live rider traffic or undisclosed public service.
+Before starting, verify both vehicles are Active and assigned 04L, both exact
+Traccar registrations are shared with Bridge, no physical transmitter is
+using either ID, and Traccar/Bridge/Redis are ready. The `04L` profile requires
+exactly two distinct local identities and an explicit `testOnly: true` flag;
+there is no remote endpoint override. The existing authorization scope remains
+mandatory; the simulator itself cannot enforce downstream public isolation.
+
+Run only after these checks:
+
+```powershell
+node simulator.mjs --profile=04L --run --acknowledge-synthetic-demo
+```
+
+The local profile file is required for network mode. Offline example identities
+never become live automatically. 04L logs have a separate default directory and
+01K is unaffected. A canonical geometry change still stops the active profile.
+
+For Windows task management with the separate 04L task:
+
+```powershell
+.\Manage-01KSimulator.ps1 -Profile 04L -Action Install
+.\Manage-01KSimulator.ps1 -Profile 04L -Action Start -ConfirmDevicesReady -AcknowledgeSyntheticDemo
+.\Manage-01KSimulator.ps1 -Profile 04L -Action Status
+.\Manage-01KSimulator.ps1 -Profile 04L -Action Stop
+```
+The original 01K task name and arguments remain compatible.

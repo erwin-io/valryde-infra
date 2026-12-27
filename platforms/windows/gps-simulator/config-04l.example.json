@@ -1,0 +1,15 @@
+{
+  "routeId": "8307c821-3395-4965-8638-1cbc524f2745",
+  "routeCode": "04L",
+  "directionIds": {"toJYSquare":"611f55cc-ec01-4d1b-8eea-d8489c2669c8","toSMCity":"2bcbd410-4a05-4a6b-bc31-36c4bd97bb5c"},
+  "endpoint": "http://127.0.0.1:5055/",
+  "testOnly": true,
+  "cadenceSeconds": 10,
+  "maxSpeedKph": 30,
+  "terminalDwellSeconds": {"min":120,"max":300},
+  "seed": "valryde-04l-demo-v1",
+  "vehicles": [
+    {"id":"VALRYDE-SIM-04L-001","plate":"SIM04L001","direction":"toJYSquare","offsetRatio":0.21,"phaseSeconds":1},
+    {"id":"VALRYDE-SIM-04L-002","plate":"SIM04L002","direction":"toSMCity","offsetRatio":0.57,"phaseSeconds":6}
+  ]
+}

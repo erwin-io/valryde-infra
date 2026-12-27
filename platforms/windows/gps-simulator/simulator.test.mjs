@@ -4,7 +4,7 @@ import {spawnSync} from 'node:child_process';
 import {createServer} from 'node:http';
 import {once} from 'node:events';
 import {fileURLToPath} from 'node:url';
-import {fleet,distance,DEVICE_IDS,loadRoute,validateConfig,routeFingerprint,DEFAULT_TERMINAL_DWELL_SECONDS} from './model.mjs';
+import {fleet,distance,DEVICE_IDS,loadRoute,validateConfig,routeFingerprint,DEFAULT_TERMINAL_DWELL_SECONDS,ROUTE_PROFILES} from './model.mjs';
 import {readConfig,readFixture,createOsmAndSender,parseArgs,runFleet,createRouteMonitor,fetchCanonicalRoute,TransientRouteError} from './simulator.mjs';
 
 test('actual entrypoint defaults to offline dry-run and rejects unacknowledged network mode',()=>{
@@ -231,4 +231,26 @@ test('successful changed geometry or fatal validation stops immediately before g
   assert(!events.some(e=>e.event==='route-monitor-retry'));
   assert([...history.values()].every(fixes=>fixes.length>0&&fixes.every(f=>f.clock<65000)));
  }
+});
+
+
+test('04L profile reuses the motion model with two independent trips and rejects other route profiles',()=>{
+ const profile=ROUTE_PROFILES['04L'],config=readConfig(profile),route=readFixture(profile);
+ const paths=loadRoute(route,profile);assert(paths.toJYSquare.length>4500&&paths.toSMCity.length>3900);
+ assert.throws(()=>validateConfig(config),/canonical route/);
+ assert.throws(()=>validateConfig({...config,testOnly:false},profile),/testOnly/);
+ assert.throws(()=>validateConfig({...config,vehicles:[config.vehicles[0],config.vehicles[0]]},profile),/duplicate/);
+ assert.throws(()=>parseArgs(['--profile=05L']),/Unsupported/);
+ const vehicles=fleet(config,route,profile),directions=new Map(vehicles.map(v=>[v.id,new Set()]));
+ for(let t=0;t<10800;t+=10)for(const v of vehicles){const previous=v.fix(),fix=v.advance(10);directions.get(v.id).add(fix.directionId);assert(fix.speedKph<=30.00001);assert(distance([previous.longitude,previous.latitude],[fix.longitude,fix.latitude])<=84);if(['terminal','traffic','passenger'].includes(fix.state))assert.equal(fix.speedKph,0);}
+ assert(vehicles.every(v=>v.laps>=1&&v.stops.terminal>=2&&directions.get(v.id).size===2));
+ const entry=fileURLToPath(new URL('./simulator.mjs',import.meta.url));const dry=spawnSync(process.execPath,[entry,'--profile=04L','--dry-run','--ticks=3'],{encoding:'utf8'});assert.equal(dry.status,0,dry.stderr);assert.equal(dry.stdout.trim().split('\n').length,6);
+});
+
+test('04L sender allows only configured demo identities and retains the fixed loopback endpoint',async()=>{
+ const profile=ROUTE_PROFILES['04L'],config=readConfig(profile),fix=fleet(config,readFixture(profile),profile)[0].fix(),calls=[];
+ const send=createOsmAndSender('http://127.0.0.1:5055/',async u=>{calls.push(u);return new Response('ok');},config.vehicles.map(v=>v.id));
+ await assert.rejects(()=>send({...fix,id:'UNAPPROVED-TRACKER'}),/Invalid synthetic fix/);assert.equal(calls.length,0);
+ await send(fix);assert.equal(calls.length,1);assert.equal(calls[0].searchParams.get('id'),fix.id);
+ assert.throws(()=>createOsmAndSender('https://example.invalid/'),/loopback/);
 });
