@@ -8,6 +8,7 @@
   "endpoint": "http://127.0.0.1:5055/",
   "cadenceSeconds": 10,
   "maxSpeedKph": 30,
+  "terminalDwellSeconds": {"min":120,"max":300},
   "seed": "valryde-01k-demo-v1",
   "vehicles": [
     {"id":"VALRYDE-SIM-01K-001","plate":"SIM01K001","direction":"toUrgello","offsetRatio":0.12,"phaseSeconds":0},

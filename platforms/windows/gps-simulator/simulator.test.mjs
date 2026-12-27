@@ -4,7 +4,7 @@ import {spawnSync} from 'node:child_process';
 import {createServer} from 'node:http';
 import {once} from 'node:events';
 import {fileURLToPath} from 'node:url';
-import {fleet,distance,DEVICE_IDS,loadRoute,validateConfig,routeFingerprint} from './model.mjs';
+import {fleet,distance,DEVICE_IDS,loadRoute,validateConfig,routeFingerprint,DEFAULT_TERMINAL_DWELL_SECONDS} from './model.mjs';
 import {readConfig,readFixture,createOsmAndSender,parseArgs,runFleet} from './simulator.mjs';
 
 test('actual entrypoint defaults to offline dry-run and rejects unacknowledged network mode',()=>{
@@ -52,6 +52,59 @@ test('five independent trajectories complete round trips, stop, turn and remain 
  assert([...seenDirections.values()].every(d=>d.size===2));
  assert(overtakes>0,'Independent progress admits overtaking, not synchronized loops');
  console.log('virtual movement evidence',JSON.stringify({seconds:10800,overtakes,vehicles:a.map(v=>({id:v.id,laps:v.laps,stops:v.stops}))}));
+});
+test('terminal dwell configuration defaults safely and rejects invalid bounds',()=>{
+ const config=readConfig();assert.deepEqual(config.terminalDwellSeconds,DEFAULT_TERMINAL_DWELL_SECONDS);
+ const legacy=structuredClone(config);delete legacy.terminalDwellSeconds;
+ assert.deepEqual(fleet(legacy,readFixture())[0].terminalDwellSeconds,DEFAULT_TERMINAL_DWELL_SECONDS);
+ for(const dwell of [null,{}, {min:120,max:120},{min:300,max:120},{min:59,max:300},{min:120,max:901},{min:120.5,max:300},{min:'120',max:300}]){
+  assert.throws(()=>validateConfig({...config,terminalDwellSeconds:dwell}),/Terminal dwell/);
+ }
+ const custom={min:180,max:240};
+ assert.deepEqual(fleet({...config,terminalDwellSeconds:custom},readFixture())[0].terminalDwellSeconds,custom);
+});
+
+test('six-hour actual scheduler maintains independent ten-second fixes through both terminal dwells',async()=>{
+ const vehicles=fleet(readConfig(),readFixture()),ticks=2160,queue=[],history=new Map(vehicles.map(v=>[v.id,[]]));
+ let clock=0;
+ const sleep=ms=>new Promise(resolve=>queue.push({at:clock+ms,resolve}));
+ const run=runFleet(vehicles,async fix=>{history.get(fix.id).push({clock,fix});return new Date(clock).toISOString();},
+   {now:()=>clock,sleep,maxTicks:ticks});
+ let done=false;run.then(()=>done=true);
+ for(let i=0;i<ticks*vehicles.length+100&&!done;i++){
+  await Promise.resolve();await Promise.resolve();
+  if(queue.length){queue.sort((a,b)=>a.at-b.at);const event=queue.shift();clock=Math.max(clock,event.at);event.resolve();}
+ }
+ assert(done||queue.length===0,'virtual scheduling did not converge');
+ await run;
+ const allDwells=[],patterns=new Set(),summary=[];
+ for(const v of vehicles){
+  const fixes=history.get(v.id);assert.equal(fixes.length,ticks);
+  const terminals=new Map([['toUrgello',[]],['toParkmall',[]]]);
+  let start=null;
+  for(let i=0;i<fixes.length;i++){
+   const {clock:c,fix:f}=fixes[i];assert.equal(c,v.phaseSeconds*1000+i*10000);
+   assert(f.speedKph>=0&&f.speedKph<=30.00001);
+   if(i>0){const prev=fixes[i-1].fix;assert(distance([prev.longitude,prev.latitude],[f.longitude,f.latitude])<=84);}
+   if(f.state==='terminal'){
+    assert.equal(f.speedKph,0);
+    if(start===null)start={clock:c,fix:f};
+    assert.equal(f.latitude,start.fix.latitude);assert.equal(f.longitude,start.fix.longitude);
+   }else if(start!==null){
+    const duration=(c-start.clock)/1000;
+    // Sampling can observe the true wait with up to one cadence of boundary uncertainty.
+    assert(duration>=110&&duration<=310,'terminal dwell out of configured range');
+    terminals.get(start.fix.direction).push(duration);allDwells.push(duration);start=null;
+   }
+   if(f.state==='passenger'||f.state==='traffic')assert.equal(f.speedKph,0);
+  }
+  assert([...terminals.values()].every(d=>d.length>=2));
+  assert(v.stops.passenger>0&&v.stops.traffic>0&&v.laps>=2);
+  patterns.add(fixes.map(x=>x.fix.state).join(','));
+  summary.push({id:v.id,laps:v.laps,stops:v.stops,terminalSeconds:Object.fromEntries(terminals)});
+ }
+ assert.equal(patterns.size,5);assert(new Set(allDwells).size>=8,'independent dwell diversity');
+ console.log('six-hour scheduled dwell evidence',JSON.stringify({fixes:ticks*vehicles.length,dwellCount:allDwells.length,observedMin:Math.min(...allDwells),observedMax:Math.max(...allDwells),vehicles:summary}));
 });
 test('asynchronous independent schedules preserve 10-second phases without physical telemetry',async()=>{
  const vehicles=fleet(readConfig(),readFixture());

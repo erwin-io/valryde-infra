@@ -5,6 +5,7 @@ export const DIRECTION_IDS=Object.freeze({toUrgello:'57d61199-fbef-4061-9109-dd2
 export const DEVICE_IDS=Object.freeze(Array.from({length:5},(_,i)=>'VALRYDE-SIM-01K-'+String(i+1).padStart(3,'0')));
 export const ENDPOINT='http://127.0.0.1:5055/';
 export const ROUTE_SOURCE='https://valryde-api.vercel.app/api/transit-routes?q=01K';
+export const DEFAULT_TERMINAL_DWELL_SECONDS=Object.freeze({min:120,max:300});
 const RAD=Math.PI/180;
 const clamp=(value,lo,hi)=>Math.max(lo,Math.min(hi,value));
 const finite=Number.isFinite;
@@ -30,6 +31,9 @@ export function validateConfig(c){
  assert(c.endpoint===ENDPOINT&&c.cadenceSeconds===10,'Fixed local OsmAnd endpoint and ten-second cadence required');
  assert(c.directionIds?.toUrgello===DIRECTION_IDS.toUrgello&&c.directionIds?.toParkmall===DIRECTION_IDS.toParkmall,'Unexpected direction IDs');
  assert(finite(c.maxSpeedKph)&&c.maxSpeedKph>=15&&c.maxSpeedKph<=30,'Conservative speed cap must be 15–30 km/h');
+ const dwell=c.terminalDwellSeconds===undefined?DEFAULT_TERMINAL_DWELL_SECONDS:c.terminalDwellSeconds;
+ assert(dwell!==null&&Number.isInteger(dwell.min)&&Number.isInteger(dwell.max)&&dwell.min>=60&&dwell.max<=900&&dwell.min<dwell.max,
+   'Terminal dwell minimum and maximum must be ascending integers within 60–900 seconds');
  assert(typeof c.seed==='string'&&c.seed.length>0&&c.seed.length<=128,'Invalid seed');
  assert(Array.isArray(c.vehicles)&&c.vehicles.length===5,'Exactly five synthetic vehicles required');
  const seen=new Set();
@@ -88,6 +92,7 @@ export class Vehicle {
  constructor(vehicle,paths,config){
   this.id=vehicle.id;this.plate=vehicle.plate;this.direction=vehicle.direction;this.paths=paths;this.phaseSeconds=vehicle.phaseSeconds;
   this.random=rand(config.seed+':'+this.id);this.maxSpeed=config.maxSpeedKph/3.6;
+  this.terminalDwellSeconds=config.terminalDwellSeconds??DEFAULT_TERMINAL_DWELL_SECONDS;
   this.progress=vehicle.offsetRatio*this.path.length;
   this.wait=0;this.state='moving';this.laps=0;this.stops={passenger:0,traffic:0,terminal:0};
   this.speed=Math.min(this.maxSpeed,this.between(11,22)/3.6);
@@ -142,7 +147,7 @@ export class Vehicle {
   this.heading=this.path.sample(this.progress).heading;
   if(remain<=.05||move>=remain){
    this.progress=stop;this.speed=0;
-   if(stop>=this.path.length-.01){this.state='terminal';this.wait=this.between(35,75);this.stops.terminal++;}
+   if(stop>=this.path.length-.01){this.state='terminal';this.wait=this.between(this.terminalDwellSeconds.min,this.terminalDwellSeconds.max);this.stops.terminal++;}
    else if(this.trafficAt!==null&&Math.abs(stop-this.trafficAt)<.01){this.state='traffic';this.wait=this.between(10,40);this.stops.traffic++;this.trafficAt=null;this.trafficIn=this.between(45,150);}
    else{this.state='passenger';this.wait=this.between(8,28);this.stops.passenger++;this.passengerAt=Math.min(this.path.length,this.progress+this.between(180,520)*this.stopSpacing);}
   }

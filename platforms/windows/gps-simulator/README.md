@@ -45,8 +45,14 @@ route plan.
 Each simulated driver has its own seeded random stream, moving pace,
 stop density, passenger dwell and variable traffic delays. The model
 uses conservative 30 km/h maximum (not a surveyed speed-limit database),
-bounded acceleration and braking, stationary terminal dwell and slow
-terminal seam crossing. In a three-hour virtual test, all five completed
+bounded acceleration and braking, and slow terminal seam crossing. Each
+arrival at either terminal pauses for an independently randomized 2–5
+minutes (120–300 seconds) before the next direction begins. The GPS
+cadence stays at ten seconds while stationary, with unchanged coordinates
+and zero speed. Passenger stops (8–28 seconds) and traffic stops (10–40
+seconds) are separate from terminal pauses. Adjust `terminalDwellSeconds`
+in `config.json` only if needed: ascending integer `min`/`max` within
+60–900 seconds. If omitted, the same 120–300 second default applies. In a three-hour virtual test, all five completed
 multiple legs, passenger and traffic stops, and actual relative progress
 changes including overtaking. Fix cadence is ten seconds per vehicle,
 staggered by 0, 2, 4, 6 and 8 seconds. Missed ticks are skipped rather
