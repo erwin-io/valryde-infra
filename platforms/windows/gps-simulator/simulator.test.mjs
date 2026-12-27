@@ -5,7 +5,7 @@ import {createServer} from 'node:http';
 import {once} from 'node:events';
 import {fileURLToPath} from 'node:url';
 import {fleet,distance,DEVICE_IDS,loadRoute,validateConfig,routeFingerprint,DEFAULT_TERMINAL_DWELL_SECONDS} from './model.mjs';
-import {readConfig,readFixture,createOsmAndSender,parseArgs,runFleet} from './simulator.mjs';
+import {readConfig,readFixture,createOsmAndSender,parseArgs,runFleet,createRouteMonitor,fetchCanonicalRoute,TransientRouteError} from './simulator.mjs';
 
 test('actual entrypoint defaults to offline dry-run and rejects unacknowledged network mode',()=>{
  const entry=fileURLToPath(new URL('./simulator.mjs',import.meta.url));
@@ -146,4 +146,89 @@ test('default real monotonic clock can send a fix without a custom clock',async(
  const v=fleet(readConfig(),readFixture())[0];let sent=0;
  await runFleet([v],async fix=>{assert.equal(fix.id,DEVICE_IDS[0]);sent++;return new Date().toISOString();},{maxTicks:1});
  assert.equal(sent,1);
+});
+
+function publicRoute(){
+ const fixture=readFixture();
+ return {routes:[{id:fixture.routeId,routeCode:'01K',status:'ACTIVE',directions:fixture.directions.map(d=>({...d,routeId:fixture.routeId,status:'ACTIVE',corridorM:50,updatedAt:'2026-01-01T00:00:00Z'}))}]};
+}
+test('canonical fetch distinguishes transient transport failures from fatal status, redirect, JSON and plan validation',async()=>{
+ const valid=publicRoute();
+ const route=await fetchCanonicalRoute(async()=>Response.json(valid));
+ for(const status of [429,500,503,599])
+  await assert.rejects(fetchCanonicalRoute(async()=>new Response(null,{status})),TransientRouteError);
+ for(const status of [400,401,403,404,410])
+  await assert.rejects(fetchCanonicalRoute(async()=>new Response(null,{status})),error=>!(error instanceof TransientRouteError)&&error.message.includes(String(status)));
+ for(const error of [new DOMException('timeout','TimeoutError'),new TypeError('fetch failed',{cause:{code:'ECONNRESET'}})])
+  await assert.rejects(fetchCanonicalRoute(async()=>{throw error;}),TransientRouteError);
+ await assert.rejects(fetchCanonicalRoute(async()=>{throw new TypeError('fetch failed',{cause:new Error('unexpected redirect')});}),error=>!(error instanceof TransientRouteError));
+ await assert.rejects(fetchCanonicalRoute(async()=>new Response('not JSON')),SyntaxError);
+ const inactive=publicRoute();inactive.routes[0].directions[0].status='INACTIVE';
+ await assert.rejects(fetchCanonicalRoute(async()=>Response.json(inactive)),/both active directions/);
+ const sameGeometryNewPlan=publicRoute();sameGeometryNewPlan.routes[0].directions[0].updatedAt='2026-01-02T00:00:00Z';
+ assert.notEqual(routeFingerprint(await fetchCanonicalRoute(async()=>Response.json(sameGeometryNewPlan))),routeFingerprint(route));
+});
+
+async function monitorScenario(responseFor,{ticks=40}={}){
+ const route=readFixture(),vehicles=fleet(readConfig(),route),history=new Map(vehicles.map(v=>[v.id,[]]));
+ const abort=new AbortController(),queue=[],events=[],requests=[];
+ let clock=0,inFlight=0,maxInFlight=0,done=false;
+ const sleep=(ms,_value,{signal}={})=>new Promise((resolve,reject)=>{
+  if(signal?.aborted){reject(signal.reason);return;}
+  let remove;
+  const item={at:clock+ms,resolve:()=>{remove?.();resolve();}};
+  const cancelled=()=>{const i=queue.indexOf(item);if(i>=0)queue.splice(i,1);reject(signal.reason);};
+  if(signal){signal.addEventListener('abort',cancelled,{once:true});remove=()=>signal.removeEventListener('abort',cancelled);}
+  queue.push(item);
+ });
+ const monitor=createRouteMonitor({fingerprint:routeFingerprint(route),verifiedAt:0,signal:abort.signal,stop:()=>abort.abort(),now:()=>clock,sleep,
+  log:event=>events.push({clock,...event}),fetchRoute:async signal=>{
+   requests.push(clock);maxInFlight=Math.max(maxInFlight,++inFlight);
+   try{
+    await sleep(5000,undefined,{signal});
+    const response=responseFor(requests.length,route);
+    if(response instanceof Error)throw response;
+    return response;
+   }finally{--inFlight;}
+  }});
+ const all=Promise.all([monitor.run(),runFleet(vehicles,async fix=>{history.get(fix.id).push({clock,fix});return new Date(clock).toISOString();},
+  {signal:abort.signal,now:()=>clock,sleep,maxTicks:ticks,routeGate:monitor.gate}).finally(()=>abort.abort())]).then(()=>{done=true;});
+ for(let i=0;i<ticks*vehicles.length+100&&!done;i++){
+  for(let j=0;j<12;j++)await Promise.resolve();
+  if(queue.length){queue.sort((a,b)=>a.at-b.at);const event=queue.shift();clock=Math.max(clock,event.at);event.resolve();}
+ }
+ await all;
+ assert.equal(maxInFlight,1);assert.equal(queue.length,0);assert.equal(inFlight,0);
+ return {vehicles,history,events,requests};
+}
+test('one timeout recovers without any lost GPS phases',async()=>{
+ const {vehicles,history,events,requests}=await monitorScenario((n,route)=>n===1?new TransientRouteError('timeout'):route);
+ assert.deepEqual(requests.slice(0,2),[60000,75000]);
+ assert(events.some(x=>x.event==='route-monitor-recovered'));assert(!events.some(x=>x.event==='route-monitor-paused'));
+ for(const v of vehicles){const fixes=history.get(v.id);assert.equal(fixes.length,40);
+  assert(fixes.every((x,i)=>x.clock===v.phaseSeconds*1000+i*10000));}
+});
+test('extended outage pauses all five at 180s and resumes unchanged on fixed phases after identical route revalidation',async()=>{
+ const {vehicles,history,events,requests}=await monitorScenario((n,route)=>n<=6?new TransientRouteError('timeout'):route);
+ const resumed=events.find(e=>e.event==='route-monitor-resumed');
+ assert.deepEqual(requests.slice(0,7),[60000,75000,100000,135000,170000,205000,240000]);
+ assert.equal(resumed.clock,245000);
+ assert.equal(events.find(e=>e.event==='route-monitor-paused').clock,180000);
+ for(const v of vehicles){
+  const fixes=history.get(v.id),pre=fixes.filter(x=>x.clock<180000),post=fixes.filter(x=>x.clock>=245000);
+  assert.equal(fixes.length,pre.length+post.length);assert(pre.length&&post.length);
+  assert.equal(post[0].fix.latitude,pre.at(-1).fix.latitude);assert.equal(post[0].fix.longitude,pre.at(-1).fix.longitude);
+  assert.equal(post[0].fix.speedKph,0);
+  assert(post.every(x=>(x.clock-v.phaseSeconds*1000)%10000===0));
+  assert(post.every((x,i)=>i===0||x.clock-post[i-1].clock===10000));
+ }
+});
+test('successful changed geometry or fatal validation stops immediately before grace rather than retrying',async()=>{
+ for(const result of [(_n,route)=>{const copy=structuredClone(route);copy.directions[0].geometry.coordinates[5][0]+=.0001;return copy;},()=>Error('Canonical route fetch failed: HTTP 403')]){
+  const {history,events,requests}=await monitorScenario(result);
+  assert.deepEqual(requests,[60000]);
+  assert.equal(events.find(e=>e.event==='route-monitor-stop').clock,65000);
+  assert(!events.some(e=>e.event==='route-monitor-retry'));
+  assert([...history.values()].every(fixes=>fixes.length>0&&fixes.every(f=>f.clock<65000)));
+ }
 });

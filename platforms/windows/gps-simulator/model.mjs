@@ -82,11 +82,14 @@ export function loadRoute(snapshot){
 }
 export function snapshotFromPublic(result){
  const route=result?.routes?.find(x=>x.id===ROUTE_ID&&x.routeCode==='01K');
- assert(route&&route.directions?.length===2,'Public canonical 01K route not available in both directions');
- return {routeId:route.id,routeCode:route.routeCode,directions:route.directions.map(d=>({id:d.id,directionLabel:d.directionLabel,originName:d.originName,destinationName:d.destinationName,geometry:d.geometry}))};
+ assert(route?.status==='ACTIVE'&&Array.isArray(route.directions)&&route.directions.length===2
+   &&route.directions.every(d=>d?.status==='ACTIVE'&&d.routeId===route.id&&typeof d.updatedAt==='string'&&Number.isFinite(Date.parse(d.updatedAt))
+     &&typeof d.directionLabel==='string'&&typeof d.originName==='string'&&typeof d.destinationName==='string'
+     &&Number.isInteger(d.corridorM)&&d.corridorM>0),'Public canonical 01K route not available in both active directions');
+ return {routeId:route.id,routeCode:route.routeCode,directions:route.directions.map(d=>({id:d.id,directionLabel:d.directionLabel,originName:d.originName,destinationName:d.destinationName,geometry:d.geometry,status:d.status,corridorM:d.corridorM,updatedAt:d.updatedAt}))};
 }
 export function routeFingerprint(snapshot){
- return createHash('sha256').update(JSON.stringify(Object.keys(DIRECTION_IDS).map(key=>[DIRECTION_IDS[key],snapshot.directions.find(d=>d.id===DIRECTION_IDS[key])?.geometry]))).digest('hex');
+ return createHash('sha256').update(JSON.stringify(Object.keys(DIRECTION_IDS).map(key=>[DIRECTION_IDS[key],((d)=>d&&[d.geometry,d.status,d.corridorM,d.updatedAt,d.directionLabel,d.originName,d.destinationName])(snapshot.directions.find(d=>d.id===DIRECTION_IDS[key]))]))).digest('hex');
 }
 export class Vehicle {
  constructor(vehicle,paths,config){

@@ -38,9 +38,15 @@ route snapshot is retained for offline tests; the 850.7 m longest
 canonical segment is followed by interpolating along the provided line,
 not jumping its endpoints. The live runner verifies the same route and
 exact active direction IDs before sending. If route geometry changes
-or becomes unavailable on its once-per-minute check, it stops rather
-than teleports or invents a path. Restart only after reviewing the live
-route plan.
+or the active direction metadata/status changes, it stops immediately
+rather than teleports or invents a path. Restart only after reviewing the
+live route plan. Transient network failures, timeouts, HTTP 429 and 5xx
+retry serially after 10, 20, then at most 30 seconds. The last successfully
+validated route is usable for at most 180 seconds, keeping GPS running
+during a short interruption. When that lease expires, all fixes and movement
+pause; the task periodically retries and resumes on the regular independent
+phases, with no jump or replay, only after the same route has been verified.
+A fatal HTTP status, invalid payload or changed route never gets grace.
 
 Each simulated driver has its own seeded random stream, moving pace,
 stop density, passenger dwell and variable traffic delays. The model
@@ -95,7 +101,7 @@ demand, with no automatic startup/login trigger and no telemetry at install.
 ```
 
 The task runs autonomously once explicitly started, until stopped, the
-interactive account ends, or a route-monitor failure. It does not require
+interactive account ends, or the route monitor detects a fatal failure or changed plan. It does not require
 a visible terminal. Installation does not restart Traccar, Redis, or
 Bridge. Stop ends only this task; existing live positions naturally
 expire on the existing server TTL. Uninstall removes only the verified task
